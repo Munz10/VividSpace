@@ -72,8 +72,7 @@ class Post_model extends CI_Model {
 
     // Add a new comment to a post
     public function add_comment($post_id, $user_id, $content) {
-        // Sanitize content - remove HTML tags but keep text
-        $content = sanitize_input($content, false);
+        $content = sanitize_input($content);
         
         $this->db->insert('comments', [
             'post_id' => $post_id,

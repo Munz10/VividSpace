@@ -59,9 +59,14 @@ class User_model extends CI_Model {
         return $result->num_rows();
     }
 
-    public function email_exists($email)
+    // Pass $exclude_id to ignore that user's own row.
+    public function email_exists($email, $exclude_id = 0)
     {
-        return $this->db->get_where('users', array('email' => $email))->num_rows() > 0;
+        $this->db->where('email', $email);
+        if ($exclude_id) {
+            $this->db->where('id !=', (int) $exclude_id);
+        }
+        return $this->db->count_all_results('users') > 0;
     }
 
     public function get_user_by_id($user_id) {
@@ -156,7 +161,7 @@ class User_model extends CI_Model {
     }
     
     public function update_user($user_id, $userData) {
-        // Sanitize text fields to prevent XSS
+        // Tidy text fields; views escape them on output
         if (isset($userData['first_name'])) {
             $userData['first_name'] = sanitize_input($userData['first_name']);
         }

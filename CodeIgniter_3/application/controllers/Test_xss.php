@@ -32,7 +32,7 @@ class Test_xss extends MY_Controller {
         $user_input = $this->input->post('user_input');
         
         // Sanitize for storage
-        $sanitized = sanitize_input($user_input, false);
+        $sanitized = sanitize_input($user_input);
         
         // Escape for output
         $escaped = esc($user_input);

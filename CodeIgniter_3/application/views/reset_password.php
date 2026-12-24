@@ -42,12 +42,12 @@
             </div>
             <div class="form-group">
                 <label for="new_password">New Password</label>
-                <input type="password" class="form-control" id="new_password" name="new_password" minlength="6" required>
-                <small class="text-muted">At least 6 characters. Must be different from your current password.</small>
+                <input type="password" class="form-control" id="new_password" name="new_password" minlength="8" required>
+                <small class="text-muted">At least 8 characters. Must be different from your current password.</small>
             </div>
             <div class="form-group">
                 <label for="confirm_new_password">Confirm New Password</label>
-                <input type="password" class="form-control" id="confirm_new_password" name="confirm_new_password" minlength="6" required>
+                <input type="password" class="form-control" id="confirm_new_password" name="confirm_new_password" minlength="8" required>
             </div>
             <button type="submit" class="btn resetbtn">Reset Password</button>
             <a href="<?= site_url('profile/edit'); ?>" class="btn btn-link">Cancel</a>

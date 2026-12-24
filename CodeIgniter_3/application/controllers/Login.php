@@ -8,6 +8,7 @@ class Login extends MY_Controller {
         $this->load->helper(['url', 'form']);
         $this->load->library('session');
         $this->load->model('User_model');
+        $this->load->library('login_limiter');
     }
 
     public function index() {
@@ -25,7 +26,7 @@ class Login extends MY_Controller {
         $username = $this->input->post('username');
         $password = $this->input->post('password');
 
-        if (empty($username) || empty($password)) {
+        if (!is_string($username) || !is_string($password) || $username === '' || $password === '') {
             echo json_encode([
                 'status' => 'error',
                 'message' => 'Username and password are required',
@@ -34,9 +35,25 @@ class Login extends MY_Controller {
             return;
         }
 
+        $ip = $this->input->ip_address();
+        $wait = $this->login_limiter->attempt($username, $ip);
+        if ($wait > 0) {
+            set_status_header(429);
+            header('Retry-After: ' . $wait);
+            $minutes = (int) ceil($wait / 60);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Too many login attempts. Try again in ' . $minutes . ($minutes === 1 ? ' minute.' : ' minutes.'),
+                'csrf_token' => $this->security->get_csrf_hash()
+            ]);
+            return;
+        }
+
         $user_info = $this->User_model->login($username, $password);
 
         if ($user_info) {
+            $this->login_limiter->succeeded($username, $ip);
+
             // Set session
             $this->session->sess_regenerate(TRUE);
             $this->session->set_userdata('logged_in', TRUE);

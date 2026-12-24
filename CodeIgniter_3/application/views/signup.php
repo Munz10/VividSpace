@@ -45,7 +45,7 @@
             <div class="form-group">
                 <label for="password">Password<span class="required"></span></label>
                 <input type="password" class="form-control" name="password" id="password" placeholder="Password" onkeyup="checkinputs();" required>
-                <div class="field-hint">At least 6 characters.</div>
+                <div class="field-hint">At least 8 characters.</div>
             </div>
             <button type="submit" id="createUser" class="btn btn-dark" disabled="disabled">Sign Up</button>
             <p class="mt-3" style="padding-top:12px;">Have an account? <a href="<?= site_url('login'); ?>">Login</a></p>
@@ -66,7 +66,7 @@
         var p = document.forms["signupform"]["password"].value;
         var hasError = document.getElementById("errormsg").textContent !== "";
         var usernameOk = u.length >= 4 && u.length <= 50;
-        var passwordOk = p.length >= 6;
+        var passwordOk = p.length >= 8;
         document.getElementById('createUser').disabled = !(usernameOk && e && passwordOk && !hasError);
     }
 

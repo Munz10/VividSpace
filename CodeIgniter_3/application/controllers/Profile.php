@@ -191,6 +191,24 @@ class Profile extends MY_Controller {
 
     public function update() {
         $user_id = $this->session->userdata('user_id');
+
+        $this->form_validation->set_rules('first_name', 'First Name', 'trim|max_length[50]');
+        $this->form_validation->set_rules('last_name', 'Last Name', 'trim|max_length[50]');
+        $this->form_validation->set_rules('bio', 'Bio', 'trim|max_length[500]');
+        $this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email|max_length[100]');
+
+        if ($this->form_validation->run() === FALSE) {
+            $this->session->set_flashdata('error', strip_tags(validation_errors()));
+            redirect('profile/edit');
+            return;
+        }
+
+        if ($this->User_model->email_exists($this->input->post('email'), $user_id)) {
+            $this->session->set_flashdata('error', 'Email already in use.');
+            redirect('profile/edit');
+            return;
+        }
+
         $userData = array(
             'first_name' => $this->input->post('first_name'),
             'last_name' => $this->input->post('last_name'),
@@ -239,7 +257,7 @@ class Profile extends MY_Controller {
 
         $this->load->library('form_validation');
         $this->form_validation->set_rules('old_password', 'Current password', 'required');
-        $this->form_validation->set_rules('new_password', 'New password', 'required|min_length[6]');
+        $this->form_validation->set_rules('new_password', 'New password', 'required|min_length[8]');
         $this->form_validation->set_rules('confirm_new_password', 'Confirm new password', 'required|matches[new_password]');
 
         if ($this->form_validation->run() === FALSE) {
@@ -352,6 +370,12 @@ class Profile extends MY_Controller {
     }
 
     public function delete_post($post_id) {
+        // POST only: CodeIgniter does not check CSRF tokens on GET requests.
+        if ($this->input->method(TRUE) !== 'POST') {
+            show_error('Posts can only be deleted from the Delete button.', 405);
+            return;
+        }
+
         $user_id = $this->session->userdata('user_id');
         $deleted = $this->Post_model->delete_post((int) $post_id, (int) $user_id);
 

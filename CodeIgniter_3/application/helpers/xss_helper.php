@@ -90,34 +90,17 @@ if (!function_exists('esc_js')) {
 
 if (!function_exists('sanitize_input')) {
     /**
-     * Sanitize user input (for storage, not display)
-     * Removes dangerous HTML tags but keeps basic formatting
-     * 
-     * @param string $input The input to sanitize
-     * @param bool $allow_basic_html Allow basic HTML tags (p, br, b, i, em, strong)
-     * @return string Sanitized input
+     * Tidy user text before storage.
+     *
+     * Only trims. HTML is stored as typed, because strip_tags() also destroys
+     * ordinary text such as "I <3 this". XSS is prevented on output instead:
+     * every view must escape user text with esc().
+     *
+     * @param string $input The text to tidy
+     * @return string
      */
-    function sanitize_input($input, $allow_basic_html = false) {
-        if ($input === null || $input === '') {
-            return '';
-        }
-        
-        // Get CodeIgniter instance
-        $CI =& get_instance();
-        
-        if ($allow_basic_html) {
-            // Allow only safe HTML tags
-            $allowed_tags = '<p><br><b><i><em><strong><u>';
-            $input = strip_tags($input, $allowed_tags);
-        } else {
-            // Remove all HTML tags
-            $input = strip_tags($input);
-        }
-        
-        // Trim whitespace
-        $input = trim($input);
-        
-        return $input;
+    function sanitize_input($input) {
+        return trim((string) $input);
     }
 }
 

@@ -58,6 +58,16 @@ function updateCsrfCookie(token) {
     document.cookie = `csrf_cookie_name=${token}; path=/; SameSite=Strict`;
 }
 
+// Every AJAX POST changes the token, which leaves the hidden field in ordinary
+// forms out of date. Refresh it from the cookie just before a form is sent.
+document.addEventListener('submit', function(event) {
+    const field = event.target.querySelector('input[name="csrf_test_name"]');
+    const token = getCsrfToken();
+    if (field && token) {
+        field.value = token;
+    }
+}, true);
+
 // jQuery compatible version (if using jQuery)
 if (typeof jQuery !== 'undefined') {
     jQuery.ajaxSetup({

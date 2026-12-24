@@ -189,9 +189,8 @@
             <div class="mt-3">
                 <strong>How it works:</strong>
                 <div class="code-block">$clean = sanitize_input($input);
-// Removes dangerous HTML tags
-// Keeps safe text content
-// Safe to store in database</div>
+// Only trims whitespace
+// HTML is kept, so escape it with esc() on output</div>
             </div>
         </div>
     </div>

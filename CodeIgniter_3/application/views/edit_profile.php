@@ -35,19 +35,19 @@
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                 <div class="form-group">
                     <label for="first_name">First Name</label>
-                    <input type="text" class="form-control" name="first_name" value="<?= $profile['first_name'] ?? ''; ?>">
+                    <input type="text" class="form-control" name="first_name" value="<?= esc($profile['first_name'] ?? ''); ?>" maxlength="50">
                 </div>
                 <div class="form-group">
                     <label for="last_name">Last Name</label>
-                    <input type="text" class="form-control" name="last_name" value="<?= $profile['last_name'] ?? ''; ?>">
+                    <input type="text" class="form-control" name="last_name" value="<?= esc($profile['last_name'] ?? ''); ?>" maxlength="50">
                 </div>
                 <div class="form-group">
                     <label for="bio">Bio</label>
-                    <textarea class="form-control" name="bio"><?= $profile['bio'] ?? ''; ?></textarea>
+                    <textarea class="form-control" name="bio" maxlength="500"><?= esc($profile['bio'] ?? ''); ?></textarea>
                 </div>
                 <div class="form-group">
                     <label for="email">Email</label>
-                    <input type="email" class="form-control" name="email" id="email" value="<?= $profile['email'] ?? ''; ?>" required>
+                    <input type="email" class="form-control" name="email" id="email" value="<?= esc($profile['email'] ?? ''); ?>" maxlength="100" required>
                     <div id="email-error" class="text-danger"></div>
                 </div>
                 <div class="form-group">
@@ -70,12 +70,12 @@
                 </div>
                 <?php if($this->session->flashdata('success')): ?>
                     <div class="alert alert-success mt-3">
-                        <?= $this->session->flashdata('success'); ?>
+                        <?= esc($this->session->flashdata('success')); ?>
                     </div>
                 <?php endif; ?>
                 <?php if($this->session->flashdata('error')): ?>
                     <div class="alert alert-danger mt-3">
-                        <?= $this->session->flashdata('error'); ?>
+                        <?= esc($this->session->flashdata('error')); ?>
                     </div>
                 <?php endif; ?>
             </form>
