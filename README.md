@@ -84,7 +84,7 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 All POST requests (including every AJAX call) require a valid CodeIgniter CSRF token. The shared `assets/js/csrf-ajax.js` helper injects the token automatically.
 
 ### XSS Prevention
-- `sanitize_input()` in models strips dangerous content before database storage
+- User text is stored as typed; `sanitize_input()` only trims it. Views must escape it.
 - `esc()` / `htmlspecialchars()` used on all user-generated output
 - `linkify_mentions()` builds `@mention` links from pre-escaped HTML — no second-pass injection risk
 
@@ -344,7 +344,7 @@ csrfPost(
 | `esc_attr($str)` | Escape HTML attribute values |
 | `esc_url($url)` | Sanitize URL output |
 | `esc_js($str)` | Escape for inline JavaScript |
-| `sanitize_input($str)` | Strip dangerous content before DB insert |
+| `sanitize_input($str)` | Trim text before DB insert (does not remove HTML — escape on output) |
 | `linkify_mentions($html)` | Convert `@user` to profile links (input must already be HTML-escaped) |
 | `clean_filename($name)` | Sanitize uploaded file names |
 
@@ -398,8 +398,6 @@ Full guides are in `CodeIgniter_3/docs/`:
 
 - [CSRF Implementation Guide](CodeIgniter_3/docs/CSRF_IMPLEMENTATION_GUIDE.md)
 - [CSRF Testing Guide](CodeIgniter_3/docs/CSRF_TESTING_GUIDE.md)
-- [XSS Protection Guide](CodeIgniter_3/docs/XSS_PROTECTION_GUIDE.md)
-- [Security Fixes Summary](CodeIgniter_3/docs/SECURITY_FIXES_SUMMARY.md)
 - [Project Structure](CodeIgniter_3/docs/PROJECT_STRUCTURE.md)
 
 ---
