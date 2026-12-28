@@ -137,10 +137,21 @@ file_put_contents("$config/database.php", '<?php' . "\n"
     . '$db["default"] = array_merge($db["default"], '
     . var_export(['hostname' => '127.0.0.1', 'port' => $dbport, 'username' => 'root', 'password' => '', 'database' => 'vividspace_test'], true) . ");\n");
 
-$programs[] = start_program([PHP_BINARY, '-S', $address, '-t', $app], "$app/server.log", $app);
-fclose(wait_for(function () use ($address) {
-    return @fsockopen('tcp://' . $address);
-}, 'The test web server'));
+// A second server runs the same copy as a live site.
+$live_address = '127.0.0.1:' . free_port();
+file_put_contents("$app/application/config/production/live.php", '<?php return ' . var_export([
+    'base_url' => 'https://www.example.com/', 'db_host' => "127.0.0.1:$dbport", 'db_name' => 'vividspace_test',
+    'db_user' => 'root', 'db_password' => '',
+], true) . ';');
+
+foreach (['development' => $address, 'production' => $live_address] as $environment => $listen) {
+    putenv("CI_ENV=$environment");
+    $programs[] = start_program([PHP_BINARY, '-S', $listen, '-t', $app], "$app/server.log", $app);
+    fclose(wait_for(function () use ($listen) {
+        return @fsockopen('tcp://' . $listen);
+    }, 'The test web server'));
+}
+putenv('CI_ENV');
 
 // ---- Helpers for the tests ------------------------------------------------
 
@@ -148,6 +159,15 @@ const PASSWORD = 'correct horse'; // only ever used in the temporary database
 
 function browser() {
     return new Browser("http://{$GLOBALS['address']}/");
+}
+
+/** Load a page from the live copy as if over HTTPS. Returns [status, headers, body]. */
+function live_page($path) {
+    $context = stream_context_create(['http' => [
+        'header' => 'X-Forwarded-Proto: https', 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 15,
+    ]]);
+    $body = file_get_contents("http://{$GLOBALS['live_address']}/index.php/$path", false, $context);
+    return [(int) substr($http_response_header[0], 9, 3), $http_response_header, $body];
 }
 
 function insert($table, array $row) {

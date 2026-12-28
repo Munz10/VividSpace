@@ -1,0 +1,5 @@
+# Serve only plain image files from here, so an uploaded script can never run.
+Require all denied
+<FilesMatch "(?i)^[^.]+\.(gif|jpe?g|png)$">
+	Require all granted
+</FilesMatch>

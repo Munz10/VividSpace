@@ -357,4 +357,31 @@ return [
             check(strpos($browser->get($page)->location, '/login') !== false, "$page should redirect to login");
         }
     },
+
+    // ---- Live site ----
+
+    'live site: uses its own address and secure cookies' => function () {
+        list($status, $headers, $body) = live_page('login');
+        check_same(200, $status, 'status');
+        check(strpos($body, 'https://www.example.com/assets/') !== false, 'links should use the live address');
+        $cookies = implode("\n", preg_grep('/^Set-Cookie:/i', $headers));
+        foreach (['csrf_cookie_name=.*secure', 'ci_session=.*secure', 'ci_session=.*httponly'] as $pattern) {
+            check(preg_match("/$pattern/i", $cookies) === 1, "cookies should match $pattern:\n$cookies");
+        }
+        check_same(404, live_page('test_csrf')[0], 'test page status');
+    },
+
+    'live site: errors show no details' => function () {
+        $post = new_post(new_user());
+        check_same(200, live_page("post/detail/$post->id")[0], 'status before the error');
+        $GLOBALS['db']->query('RENAME TABLE comments TO comments_away');
+        try {
+            list($status, , $body) = live_page("post/detail/$post->id");
+        } finally {
+            $GLOBALS['db']->query('RENAME TABLE comments_away TO comments');
+        }
+        check_same(500, $status, 'status');
+        check(preg_match('/comments|SELECT|\.php|Stack trace/i', $body) === 0, 'the page shows: ' . substr($body, 0, 300));
+        check(trim($body) !== '', 'visitors should see a message, not a blank page');
+    },
 ];

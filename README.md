@@ -34,6 +34,19 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 
 ---
 
+## Going Live
+
+1. Copy the project without `.git`, `docs`, `tests` and `db`, and point the domain at the `CodeIgniter_3` folder. Import `db/schema.sql` into the live database.
+2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address and database login. Do this **only on the live server**: the file switches the site to production.
+3. Use a database user that can only reach this database, not `root`.
+4. Turn on HTTPS and "force HTTPS" at your host. With an `https://` address, login only works over HTTPS.
+5. Let the web server write to `uploads/`, `profile_pics/`, `application/cache/` and `application/logs/`.
+6. Check that `/docs/`, `/uploads/.htaccess` and `/application/` are refused. The `.htaccess` files need Apache with `AllowOverride All`; on nginx, write the same rules in its own config.
+
+In production visitors never see error details; they are saved in `application/logs/`.
+
+---
+
 ## Features
 
 ### Accounts & Profiles
@@ -95,7 +108,7 @@ BCrypt (`PASSWORD_BCRYPT`) — passwords are never stored or logged in plain tex
 CodeIgniter Query Builder throughout — no raw SQL with user input.
 
 ### File Upload
-Whitelist validation (image types only), 2 MB size cap, sanitised filenames.
+Whitelist validation (image types only), 2 MB size cap, sanitised filenames. The `.htaccess` files in `uploads/` and `profile_pics/` serve only images, so an uploaded script cannot run.
 
 ### Session Security
 Session fixation prevented — session ID regenerated on login.

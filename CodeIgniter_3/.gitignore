@@ -31,8 +31,13 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 /tests/tests/
 /tests/results/
 
+# The live server's address and database password
+application/config/production/live.php
+
 # User-generated content — never commit uploads or profile pictures
 uploads/*
 !uploads/index.html
+!uploads/.htaccess
 profile_pics/*
 !profile_pics/index.html
+!profile_pics/.htaccess

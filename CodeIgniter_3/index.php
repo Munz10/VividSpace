@@ -53,7 +53,15 @@
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
+	$environment = isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : getenv('CI_ENV');
+	if ( ! $environment)
+	{
+		// Error details are only for your own computer. A live server has live.php.
+		$is_local = (PHP_SAPI === 'cli' OR in_array($_SERVER['REMOTE_ADDR'], array('127.0.0.1', '::1'), TRUE));
+		$is_live = is_file(__DIR__.'/application/config/production/live.php');
+		$environment = ($is_local && ! $is_live) ? 'development' : 'production';
+	}
+	define('ENVIRONMENT', $environment);
 
 /*
  *---------------------------------------------------------------
@@ -81,6 +89,13 @@ switch (ENVIRONMENT)
 		{
 			error_reporting(E_ALL & ~E_NOTICE & ~E_STRICT & ~E_USER_NOTICE);
 		}
+		// CodeIgniter only logs the error here, which would leave a blank page.
+		register_shutdown_function(function () {
+			if (http_response_code() === 500 && ! headers_sent() && ! ob_get_length())
+			{
+				echo '<!DOCTYPE html><title>VividSpace</title><h1>Something went wrong</h1><p>Please try again in a moment.</p>';
+			}
+		});
 	break;
 
 	default:

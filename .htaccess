@@ -1,0 +1,2 @@
+# Keep the Git history private.
+RedirectMatch 404 "/\.git"
