@@ -76,18 +76,60 @@ class User_model extends CI_Model {
         return $query->row_array(); // Return user data as an associative array
     }
 
-    public function search_users($query, $exclude_id = 0) {
+    public function search_users($query, $exclude_id = 0, $limit = 10) {
         $this->db->select('id, username, profile_image');
         $this->db->like('username', $query);
         if ($exclude_id) {
             $this->db->where('id !=', (int) $exclude_id);
         }
+        $this->db->order_by('username');
+        $this->db->limit($limit);
         return $this->db->get('users')->result_array();
     }
 
     public function delete_user($user_id) {
-        $this->db->where('id', (int) $user_id)->delete('users');
-        return $this->db->affected_rows() > 0;
+        $user_id = (int) $user_id;
+
+        // Look up the image files first: the rows are gone after the delete.
+        $posts = $this->db->select('id, image_path')->where('user_id', $user_id)->get('posts')->result_array();
+        $images = array_column($posts, 'image_path');
+        $images[] = $this->get_profile_image($user_id);
+
+        // Likes and comments are removed here because the database may refuse
+        // to delete a user or post that still has them.
+        $this->db->trans_start();
+        if ($posts) {
+            $post_ids = array_column($posts, 'id');
+            $this->db->where_in('post_id', $post_ids)->delete('likes');
+            $this->db->where_in('post_id', $post_ids)->delete('comments');
+        }
+        $this->db->where('user_id', $user_id)->delete('likes');
+        $this->db->where('user_id', $user_id)->delete('comments');
+        $this->db->where('id', $user_id)->delete('users');
+        $deleted = $this->db->affected_rows() > 0;
+        $this->db->trans_complete();
+
+        if (!$deleted || !$this->db->trans_status()) {
+            return false;
+        }
+
+        foreach ($images as $image) {
+            $this->remove_image($image);
+        }
+        return true;
+    }
+
+    private function get_profile_image($user_id) {
+        $row = $this->db->select('profile_image')->where('id', (int) $user_id)->get('users')->row();
+        return $row ? $row->profile_image : null;
+    }
+
+    // Only touches files directly inside the two upload folders.
+    private function remove_image($path) {
+        $path = ltrim((string) $path, '/');
+        if (preg_match('#^(uploads|profile_pics)/[^/\\\\]+$#', $path) && is_file(FCPATH . $path)) {
+            @unlink(FCPATH . $path);
+        }
     }
     
     public function dynamic_user_search($username) {
@@ -175,8 +217,14 @@ class User_model extends CI_Model {
             $userData['email'] = filter_var($userData['email'], FILTER_SANITIZE_EMAIL);
         }
         
+        $old_image = isset($userData['profile_image']) ? $this->get_profile_image($user_id) : null;
+
         $this->db->where('id', $user_id);
-        return $this->db->update('users', $userData);
+        $updated = $this->db->update('users', $userData);
+        if ($updated && $old_image && $old_image !== $userData['profile_image']) {
+            $this->remove_image($old_image);
+        }
+        return $updated;
     }
 
     public function update_password($user_id, $new_password) {

@@ -30,7 +30,6 @@ VividSpace/
     │   │   ├── Follow.php                         # do_follow, do_unfollow
     │   │   ├── Search.php                         # Full search, hashtag page, live autocomplete
     │   │   ├── Notifications.php                  # List + mark-read
-    │   │   ├── Welcome.php                        # Default CI controller (redirects)
     │   │   ├── Test_csrf.php                      # Dev: CSRF test tool
     │   │   └── Test_xss.php                       # Dev: XSS test tool
     │   │
@@ -226,7 +225,7 @@ Intersection Observer fires
 
 | Area | Count |
 |------|-------|
-| Controllers | 11 |
+| Controllers | 10 |
 | Models | 4 |
 | Views (main) | 18 |
 | View partials | 4 |

@@ -7,6 +7,15 @@ class Search extends MY_Controller {
         $this->load->helper('url');
         $this->load->model('User_model');
         $this->load->model('Post_model');
+
+        // Hashtag pages stay public, like the post pages that link to them.
+        if (!$this->session->userdata('logged_in') && $this->router->method !== 'hashtag') {
+            if ($this->input->is_ajax_request()) {
+                set_status_header(401);
+                exit;
+            }
+            redirect('login');
+        }
     }
     public function index() {
         // Optional: Load a search form view
@@ -14,7 +23,8 @@ class Search extends MY_Controller {
       }
 
     public function result() {
-        $query = trim($this->input->get('query', TRUE));
+        $query = $this->input->get('query', TRUE);
+        $query = is_string($query) ? trim($query) : '';
 
         if (strlen($query) < 1) {
             redirect('profile/feed');
@@ -22,7 +32,7 @@ class Search extends MY_Controller {
         }
 
         $current_user_id = (int) $this->session->userdata('user_id');
-        $data['users']  = $this->User_model->search_users($query, $current_user_id);
+        $data['users']  = $this->User_model->search_users($query, $current_user_id, 50);
         $data['posts']  = $this->Post_model->search_posts($query);
         $data['query']  = $query;
 
@@ -41,8 +51,9 @@ class Search extends MY_Controller {
 
     public function dynamicResult() {
         $query = $this->input->get('query');
+        $query = is_string($query) ? trim($query) : '';
         $current_user_id = (int) $this->session->userdata('user_id');
-        $data['results'] = $this->User_model->search_users($query, $current_user_id);
+        $data['results'] = $query === '' ? [] : $this->User_model->search_users($query, $current_user_id);
         header('Content-Type: application/json');
         echo json_encode($data);
     }

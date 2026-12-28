@@ -8,12 +8,20 @@ class Notification_model extends CI_Model {
         if ((int) $user_id === (int) $actor_id) {
             return;
         }
-        $this->db->insert('notifications', [
+
+        $row = [
             'user_id'   => (int) $user_id,
             'actor_id'  => (int) $actor_id,
             'type'      => $type,
             'entity_id' => $entity_id !== null ? (int) $entity_id : null,
-        ]);
+        ];
+
+        // Likes and follows can be toggled, so only notify the first time.
+        if ($type !== 'comment' && $this->db->where($row)->count_all_results('notifications') > 0) {
+            return;
+        }
+
+        $this->db->insert('notifications', $row);
     }
 
     public function list_for_user($user_id, $limit = 20)

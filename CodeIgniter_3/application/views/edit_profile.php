@@ -73,9 +73,10 @@
                         <?= esc($this->session->flashdata('success')); ?>
                     </div>
                 <?php endif; ?>
-                <?php if($this->session->flashdata('error')): ?>
+                <?php $error = $error ?? $this->session->flashdata('error'); ?>
+                <?php if ($error): ?>
                     <div class="alert alert-danger mt-3">
-                        <?= esc($this->session->flashdata('error')); ?>
+                        <?= esc($error); ?>
                     </div>
                 <?php endif; ?>
             </form>

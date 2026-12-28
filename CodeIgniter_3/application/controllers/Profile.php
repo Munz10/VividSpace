@@ -198,14 +198,12 @@ class Profile extends MY_Controller {
         $this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email|max_length[100]');
 
         if ($this->form_validation->run() === FALSE) {
-            $this->session->set_flashdata('error', strip_tags(validation_errors()));
-            redirect('profile/edit');
+            $this->_show_rejected_edit(strip_tags(validation_errors()));
             return;
         }
 
         if ($this->User_model->email_exists($this->input->post('email'), $user_id)) {
-            $this->session->set_flashdata('error', 'Email already in use.');
-            redirect('profile/edit');
+            $this->_show_rejected_edit('Email already in use.');
             return;
         }
 
@@ -219,8 +217,7 @@ class Profile extends MY_Controller {
         if (!empty($_FILES['profile_image']['name'])) {
             $upload = $this->_handle_image_upload('profile_image', FCPATH . 'profile_pics/');
             if (isset($upload['error'])) {
-                $this->session->set_flashdata('error', $upload['error']);
-                redirect('profile/edit');
+                $this->_show_rejected_edit($upload['error']);
                 return;
             }
             $userData['profile_image'] = 'profile_pics/' . $upload['file_name'];
@@ -237,6 +234,15 @@ class Profile extends MY_Controller {
 
         // After updating, redirect the user to the profile page.
         redirect('profile');
+    }
+
+    /** Show the edit form again with what the user typed, so nothing is lost. */
+    private function _show_rejected_edit($error) {
+        $profile = $this->User_model->get_user_by_id($this->session->userdata('user_id'));
+        foreach (['first_name', 'last_name', 'bio', 'email'] as $field) {
+            $profile[$field] = $this->input->post($field);
+        }
+        $this->load->view('edit_profile', ['profile' => $profile, 'error' => $error]);
     }
 
     public function edit() {
@@ -364,7 +370,12 @@ class Profile extends MY_Controller {
             return;
         }
 
-        $this->User_model->delete_user($user_id);
+        if (!$this->User_model->delete_user($user_id)) {
+            $this->session->set_flashdata('error', 'Could not delete your account. Please try again.');
+            redirect('profile/delete_account');
+            return;
+        }
+
         $this->session->sess_destroy();
         redirect('login');
     }

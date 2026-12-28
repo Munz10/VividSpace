@@ -101,13 +101,6 @@ class Post extends MY_Controller {
     }
   }
 
-  public function get_comments($post_id) {
-    // Get comments from the model and format them in the view (same as before)
-    $comments = $this->Post_model->get_comments_by_post_id($post_id);
-    $data['comments'] = $comments;
-    $this->load->view('partials/comments', $data);
-  }
-
   public function toggle_bookmark() {
     header('Content-Type: application/json');
     $post_id = (int) $this->input->post('post_id');

@@ -2,10 +2,9 @@
 
 A photography-focused social media platform built with CodeIgniter 3. Share photos, follow creators, and explore moments.
 
-![Security Status](https://img.shields.io/badge/Security-Production%20Ready-brightgreen)
 ![CSRF Protection](https://img.shields.io/badge/CSRF-Enabled-blue)
 ![XSS Protection](https://img.shields.io/badge/XSS-Protected-blue)
-![PHP](https://img.shields.io/badge/PHP-5.3.7%2B-blue)
+![PHP](https://img.shields.io/badge/PHP-7.0%2B-blue)
 ![CodeIgniter](https://img.shields.io/badge/CodeIgniter-3-orange)
 
 ---
@@ -13,7 +12,7 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 ## Quick Start
 
 ### Prerequisites
-- XAMPP (Apache + MySQL + PHP 5.3.7+)
+- XAMPP (Apache + MySQL + PHP 7.0+)
 - MySQL 5.0.7+
 - Modern web browser
 
@@ -183,7 +182,7 @@ VividSpace/
 ## Database Setup
 
 ```sql
-CREATE DATABASE vivid_space_db CHARACTER SET utf8 COLLATE utf8_general_ci;
+CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE vivid_space_db;
 
 -- Users
@@ -278,6 +277,8 @@ CREATE TABLE notifications (
 );
 ```
 
+**Upgrading an older database?** Back it up, then run `CodeIgniter_3/db/utf8mb4.sql` once so emojis are stored correctly.
+
 ---
 
 ## URL Reference
@@ -308,7 +309,7 @@ CREATE TABLE notifications (
 | Layer | Technology |
 |-------|-----------|
 | Backend framework | CodeIgniter 3 |
-| Language | PHP 5.3.7+ |
+| Language | PHP 7.0+ |
 | Database | MySQL (MySQLi driver) |
 | Auth | BCrypt (`PASSWORD_BCRYPT`) |
 | Sessions | Server-side (CI session library) |
