@@ -113,12 +113,37 @@ class Post_model extends CI_Model {
         return $this->db->insert_id();
     }
     
-    // In your Post_model
+    public function get_comment($comment_id) {
+        return $this->db->select('comments.*, users.username')
+                        ->from('comments')
+                        ->join('users', 'users.id = comments.user_id')
+                        ->where('comments.id', $comment_id)
+                        ->get()
+                        ->row_array();
+    }
+
+    /** Comments can be deleted by their writer or by the post's owner. */
+    public function delete_comment($comment_id, $user_id) {
+        $comment = $this->db->select('comments.user_id, posts.user_id AS post_owner_id')
+                            ->from('comments')
+                            ->join('posts', 'posts.id = comments.post_id')
+                            ->where('comments.id', $comment_id)
+                            ->get()
+                            ->row();
+        if (!$comment || !in_array((int) $user_id, [(int) $comment->user_id, (int) $comment->post_owner_id], true)) {
+            return false;
+        }
+
+        $this->db->where('id', $comment_id)->delete('comments');
+        return $this->db->affected_rows() > 0;
+    }
+
     public function get_comments_by_post_id($post_id) {
         $this->db->select('comments.*, users.username');
         $this->db->from('comments');
         $this->db->join('users', 'users.id = comments.user_id');
         $this->db->where('post_id', $post_id);
+        $this->db->order_by('comments.id');
         $query = $this->db->get();
         return $query->result_array();
     }

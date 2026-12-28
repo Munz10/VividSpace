@@ -51,20 +51,23 @@
                             $text = '<strong>' . htmlspecialchars($n['actor_username']) . '</strong> commented on your post.';
                             $href = $n['entity_id'] ? site_url('post/detail/' . (int) $n['entity_id']) : '#';
                             break;
+                        case 'mention':
+                            $icon = '<i class="bi bi-at"></i>';
+                            $text = '<strong>' . htmlspecialchars($n['actor_username']) . '</strong> mentioned you in a comment.';
+                            $href = $n['entity_id'] ? site_url('post/detail/' . (int) $n['entity_id']) : '#';
+                            break;
                         default:
                             $icon = '&#8226;';
                             $text = 'New notification.';
                             $href = '#';
                     }
-                    $created = new DateTime($n['created_at']);
-                    $now     = new DateTime();
-                    $diff    = $now->diff($created);
-                    if ($diff->days > 0) {
-                        $time_label = $diff->days . 'd ago';
-                    } elseif ($diff->h > 0) {
-                        $time_label = $diff->h . 'h ago';
-                    } elseif ($diff->i > 0) {
-                        $time_label = $diff->i . 'm ago';
+                    $minutes = (int) $n['age_minutes'];
+                    if ($minutes >= 1440) {
+                        $time_label = intdiv($minutes, 1440) . 'd ago';
+                    } elseif ($minutes >= 60) {
+                        $time_label = intdiv($minutes, 60) . 'h ago';
+                    } elseif ($minutes > 0) {
+                        $time_label = $minutes . 'm ago';
                     } else {
                         $time_label = 'just now';
                     }

@@ -59,6 +59,14 @@ class User_model extends CI_Model {
         return $result->num_rows();
     }
 
+    public function get_ids_by_usernames(array $usernames) {
+        if (!$usernames) {
+            return [];
+        }
+        $users = $this->db->select('id')->where_in('username', $usernames)->get('users')->result_array();
+        return array_column($users, 'id');
+    }
+
     // Pass $exclude_id to ignore that user's own row.
     public function email_exists($email, $exclude_id = 0)
     {

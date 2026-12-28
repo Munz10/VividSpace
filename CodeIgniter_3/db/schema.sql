@@ -84,7 +84,7 @@ CREATE TABLE `notifications` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
   `actor_id` int(11) NOT NULL,
-  `type` enum('follow','like','comment') NOT NULL,
+  `type` enum('follow','like','comment','mention') NOT NULL,
   `entity_id` int(11) DEFAULT NULL,
   `is_read` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` datetime DEFAULT current_timestamp(),

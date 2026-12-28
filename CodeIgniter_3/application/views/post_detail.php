@@ -86,11 +86,8 @@
 
                 <!-- Existing comments -->
                 <div id="comments-container-<?= $post['id']; ?>" class="mt-2">
-                    <?php foreach ($comments as $c): ?>
-                        <div class="comment-item">
-                            <strong><a href="<?= site_url('profile/view/' . urlencode($c['username'])); ?>">@<?= esc($c['username']); ?></a></strong>
-                            <?= linkify_mentions(esc($c['content'])); ?>
-                        </div>
+                    <?php foreach ($comments as $comment): ?>
+                        <?php $this->load->view('partials/comment', ['comment' => $comment, 'post' => $post]); ?>
                     <?php endforeach; ?>
                 </div>
 

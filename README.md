@@ -51,6 +51,7 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 - Edit or delete your own posts
 - Like / unlike with animated icon states
 - Comment system with `@mention` linking
+- Delete your own comments, or any comment on your own posts
 - Bookmark / save posts to a private collection
 - Individual post detail page
 
@@ -63,7 +64,7 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 
 ### Notifications
 - Bell icon in header with unread badge count
-- Notifications for: new follower, like on your post, comment on your post
+- Notifications for: new follower, like on your post, comment on your post, @mention in a comment
 - Mark all as read on visit
 
 ### UI / UX
@@ -140,6 +141,7 @@ VividSpace/
     │   │   │   ├── header.php             # Shared page header
     │   │   │   ├── post_card.php          # Full interactive post card
     │   │   │   ├── feed_cards.php         # Minimal card for feed AJAX append
+    │   │   │   ├── comment.php            # One comment, with its delete button
     │   │   │   ├── profile_cards.php      # Minimal card for profile AJAX append
     │   │   │   └── post_scripts.php       # Loads the scripts for pages with posts
     │   │   ├── landing_page.php           # Public homepage
@@ -195,6 +197,7 @@ VividSpace/
 
 1. `utf8mb4.sql` stores emojis correctly.
 2. `tags_and_unique_rules.sql` moves hashtags into their own tables and blocks duplicate likes and emails.
+3. `mention_notifications.sql` allows notifications about @mentions.
 
 ---
 

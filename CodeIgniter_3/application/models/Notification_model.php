@@ -17,7 +17,7 @@ class Notification_model extends CI_Model {
         ];
 
         // Likes and follows can be toggled, so only notify the first time.
-        if ($type !== 'comment' && $this->db->where($row)->count_all_results('notifications') > 0) {
+        if (in_array($type, ['like', 'follow'], true) && $this->db->where($row)->count_all_results('notifications') > 0) {
             return;
         }
 
@@ -26,8 +26,10 @@ class Notification_model extends CI_Model {
 
     public function list_for_user($user_id, $limit = 20)
     {
+        // The database works out the age, as PHP may be set to another time zone.
         return $this->db
-            ->select('n.id, n.type, n.entity_id, n.is_read, n.created_at, u.username AS actor_username')
+            ->select('n.id, n.type, n.entity_id, n.is_read, u.username AS actor_username')
+            ->select('TIMESTAMPDIFF(MINUTE, n.created_at, NOW()) AS age_minutes', FALSE)
             ->from('notifications n')
             ->join('users u', 'u.id = n.actor_id')
             ->where('n.user_id', (int) $user_id)

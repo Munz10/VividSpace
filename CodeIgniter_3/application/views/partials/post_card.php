@@ -50,11 +50,8 @@ $post_id = (int) $post['id'];
         <div id="like-error-<?= $post_id; ?>" class="ajax-error"></div>
 
         <div id="comments-container-<?= $post_id; ?>" class="mt-2">
-            <?php foreach ($comments as $c): ?>
-                <div class="comment-item">
-                    <strong>@<?= htmlspecialchars($c['username']); ?></strong>
-                    <?= linkify_mentions(htmlspecialchars($c['content'])); ?>
-                </div>
+            <?php foreach ($comments as $comment): ?>
+                <?php $this->load->view('partials/comment', ['comment' => $comment, 'post' => $post]); ?>
             <?php endforeach; ?>
         </div>
 

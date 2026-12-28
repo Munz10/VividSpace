@@ -228,3 +228,14 @@ h1 {
     border: none;
     border-top: 2px solid #ddd;
 }
+
+/* Delete button on a comment. */
+.comment-delete {
+    border: none;
+    background: none;
+    padding: 0 4px;
+    color: #888;
+    cursor: pointer;
+}
+.comment-delete:hover,
+.comment-delete:focus { color: #c82333; }

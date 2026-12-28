@@ -44,6 +44,7 @@ VividSpace/
     │   │   │   ├── header.php                     # Shared header (logo, nav, search, bell)
     │   │   │   ├── post_card.php                  # Full interactive post card
     │   │   │   ├── feed_cards.php                 # Minimal HTML cards — appended by feed IS
+    │   │   │   ├── comment.php                    # One comment, with its delete button
     │   │   │   ├── profile_cards.php              # Minimal HTML cards — appended by profile IS
     │   │   │   └── post_scripts.php               # Loads the scripts for pages with posts
     │   │   │
@@ -230,7 +231,7 @@ Intersection Observer fires
 | Controllers | 10 |
 | Models | 4 |
 | Views (main) | 18 |
-| View partials | 5 |
+| View partials | 6 |
 | Helpers | 2 |
 | Core extensions | 1 |
 | JS assets | 2 |

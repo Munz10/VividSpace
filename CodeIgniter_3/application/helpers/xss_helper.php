@@ -125,6 +125,22 @@ if (!function_exists('clean_filename')) {
     }
 }
 
+// @name, but not the middle of an email address such as ann@example.com.
+defined('MENTION_PATTERN') OR define('MENTION_PATTERN', '/(?<!\w)@([a-zA-Z0-9_]{1,50})/');
+
+if (!function_exists('parse_mentions')) {
+    /**
+     * Usernames mentioned as @name in plain text, without repeats.
+     *
+     * @param string $text
+     * @return string[]
+     */
+    function parse_mentions($text) {
+        preg_match_all(MENTION_PATTERN, (string) $text, $found);
+        return array_values(array_unique(array_map('strtolower', $found[1])));
+    }
+}
+
 if (!function_exists('linkify_mentions')) {
     /**
      * Convert @username mentions in already-escaped text into profile links.
@@ -133,7 +149,7 @@ if (!function_exists('linkify_mentions')) {
     function linkify_mentions($text) {
         $base = rtrim(site_url('profile/view'), '/') . '/';
         return preg_replace_callback(
-            '/@([a-zA-Z0-9_]{1,50})/',
+            MENTION_PATTERN,
             function($m) use ($base) {
                 $user = htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8');
                 return '<a href="' . $base . $user . '">@' . $user . '</a>';

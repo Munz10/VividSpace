@@ -104,6 +104,58 @@ return [
         check(strpos($browser->body, "I &lt;3 this \u{1F600} &lt;script&gt;") !== false, 'the comment should be shown as text');
     },
 
+    'comments: writer and post owner can delete, others cannot' => function () {
+        $owner = new_user();
+        $writer = new_user();
+        $other = new_user();
+        $post = new_post($owner);
+        $add = function () use ($post, $writer) {
+            return insert('comments', ['post_id' => $post->id, 'user_id' => $writer->id, 'content' => 'Hi']);
+        };
+        $first = $add();
+        $second = $add();
+        $delete = function ($user, $id) use ($post) {
+            $browser = log_in($user);
+            $button = strpos($browser->get("post/detail/$post->id")->body, "deleteComment($id,") !== false;
+            $status = $browser->post('post/delete_comment', ['comment_id' => $id])->json()['status'];
+            return [$button, $status, count_rows('comments', "id = $id")];
+        };
+        check_same([false, 'error', 1], $delete($other, $first), 'someone else: button, result, comments left');
+        check_same([true, 'success', 0], $delete($writer, $first), 'writer: button, result, comments left');
+        check_same([true, 'success', 0], $delete($owner, $second), 'post owner: button, result, comments left');
+    },
+
+    'comments: logged-out visitors cannot delete' => function () {
+        $user = new_user();
+        $post = new_post($user);
+        $id = insert('comments', ['post_id' => $post->id, 'user_id' => $user->id, 'content' => 'Hi']);
+        $browser = browser();
+        check(strpos($browser->get("post/detail/$post->id")->body, 'deleteComment(') === false, 'no delete button');
+        $browser->post('post/delete_comment', ['comment_id' => $id]);
+        check_same(1, count_rows('comments', "id = $id"), 'comments left');
+    },
+
+    'mentions: notify each mentioned person once' => function () {
+        list($owner, $writer, $friend, $email) = [new_user(), new_user(), new_user(), new_user()];
+        $post = new_post($owner);
+        $text = '@' . strtoupper($friend->name) . ", @$friend->name @$owner->name @$writer->name @nobody_here me@$email->name";
+        $result = log_in($writer)->post('post/add_comment', ['post_id' => $post->id, 'content' => $text])->json();
+        check_same('success', $result['status'], 'comment');
+        check(strpos($result['html'], "profile/view/$friend->name") !== false, 'the new comment should link the mention');
+
+        $types = function ($user) {
+            return value("SELECT GROUP_CONCAT(type) FROM notifications WHERE user_id = $user->id");
+        };
+        check_same('mention', $types($friend), 'mentioned friend');
+        check_same('comment', $types($owner), 'mentioned post owner');
+        check_same(null, $types($writer), 'writer mentioning themself');
+        check_same(null, $types($email), 'name inside an email address');
+
+        $page = log_in($friend)->get('notifications')->body;
+        check(strpos($page, 'mentioned you in a comment') !== false, 'the notification should be shown');
+        check(strpos($page, "post/detail/$post->id") !== false, 'the notification should link to the post');
+    },
+
     'notifications: liking again does not notify again' => function () {
         $owner = new_user();
         $post = new_post($owner);
@@ -113,6 +165,17 @@ return [
         }
         check_same(1, count_rows('likes', "post_id = $post->id"), 'likes');
         check_same(1, count_rows('notifications', "user_id = $owner->id"), 'notifications');
+    },
+
+    'notifications: show how long ago they happened' => function () {
+        $user = new_user();
+        $actor = new_user();
+        foreach (['0 MINUTE', '5 MINUTE', '3 HOUR', '2 DAY'] as $age) {
+            insert('notifications', ['user_id' => $user->id, 'actor_id' => $actor->id, 'type' => 'follow',
+                'created_at' => value("SELECT NOW() - INTERVAL $age")]);
+        }
+        preg_match_all('/notif-time">([^<]*)</', log_in($user)->get('notifications')->body, $found);
+        check_same(['just now', '5m ago', '3h ago', '2d ago'], $found[1], 'times');
     },
 
     // ---- Hashtags ----
@@ -285,7 +348,6 @@ return [
         foreach (['profile', 'profile/feed', 'profile/saved', 'search/hashtag/sunset', "post/detail/$post->id"] as $page) {
             $body = $browser->get($page)->body;
             check(strpos($body, 'assets/js/post-actions.js') !== false, "$page should load post-actions.js");
-            check(strpos($body, 'username":"' . $user->name) !== false, "$page should know the username");
         }
     },
 

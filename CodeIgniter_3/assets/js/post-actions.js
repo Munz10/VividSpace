@@ -75,17 +75,38 @@ function addComment(postId) {
             $error.text('Could not post comment.');
             return;
         }
-        // text() and createTextNode() keep any HTML in the comment harmless.
-        $('<div class="comment-item"></div>')
-            .append($('<strong></strong>').text('@' + VividSpace.username + ' '))
-            .append(document.createTextNode(content))
-            .appendTo('#comments-container-' + postId);
+        $('#comments-container-' + postId).append(response.html);
         $input.val('');
-
-        var $count = $('#comment-count-' + postId);
-        $count.text((parseInt($count.text(), 10) || 0) + 1);
+        changeCommentCount(postId, 1);
     }, function() {
         $submit.prop('disabled', false).text('Post');
         $error.text('Request failed. Please try again.');
     });
+}
+
+function deleteComment(commentId, postId) {
+    if (!confirm('Delete this comment?')) return;
+    var $comment = $('#comment-' + commentId);
+    var $button = $comment.find('.comment-delete').prop('disabled', true);
+    var $error = $('#like-error-' + postId); // the message line above the comments
+    $error.text('');
+
+    csrfPost(VividSpace.siteUrl + 'post/delete_comment', { comment_id: commentId }, function(response) {
+        if (response.status !== 'success') {
+            $button.prop('disabled', false);
+            $error.text('Could not delete comment.');
+            return;
+        }
+        $comment.remove();
+        changeCommentCount(postId, -1);
+    }, function() {
+        $button.prop('disabled', false);
+        $error.text('Request failed. Please try again.');
+    });
+}
+
+// Only the single post page shows a comment count next to the buttons.
+function changeCommentCount(postId, change) {
+    var $count = $('#comment-count-' + postId);
+    $count.text(Math.max(0, (parseInt($count.text(), 10) || 0) + change));
 }

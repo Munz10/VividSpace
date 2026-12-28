@@ -62,43 +62,68 @@ class Post extends MY_Controller {
     ]);
   }
 
-  // Method to add a comment
   public function add_comment() {
-    // Set JSON header
     header('Content-Type: application/json');
-    
-    // Validate CSRF token (automatic with CodeIgniter when enabled)
-    $post_id = $this->input->post('post_id');
-    $user_id = $this->session->userdata('user_id');
-    $content = trim($this->input->post('content'));
-    
-    // Validate input
-    if (!$post_id || !$user_id || empty($content)) {
+
+    $user_id = (int) $this->session->userdata('user_id');
+    $content = $this->input->post('content');
+    $content = is_string($content) ? trim($content) : '';
+    $post    = $this->Post_model->get_post_by_id((int) $this->input->post('post_id'));
+
+    if (!$post || $content === '') {
       echo json_encode([
         'status' => 'error',
-        'message' => 'Invalid request or empty comment'
+        'message' => 'Invalid request or empty comment',
+        'csrf_token' => $this->security->get_csrf_hash()
       ]);
       return;
     }
-    
-    $comment_id = $this->Post_model->add_comment($post_id, $user_id, $content);
 
-    if ($comment_id) {
-      $post = $this->Post_model->get_post_by_id($post_id);
-      if ($post) {
-        $this->Notification_model->create($post['user_id'], $user_id, 'comment', $post_id);
-      }
-      echo json_encode([
-        'status' => 'success',
-        'comment_id' => $comment_id,
-        'csrf_token' => $this->security->get_csrf_hash()
-      ]);
-    } else {
+    $comment_id = $this->Post_model->add_comment($post['id'], $user_id, $content);
+    if (!$comment_id) {
       echo json_encode([
         'status' => 'error',
-        'message' => 'Unable to add comment'
+        'message' => 'Unable to add comment',
+        'csrf_token' => $this->security->get_csrf_hash()
       ]);
+      return;
     }
+
+    $this->Notification_model->create($post['user_id'], $user_id, 'comment', $post['id']);
+    $this->_notify_mentioned($content, $post, $user_id);
+
+    echo json_encode([
+      'status' => 'success',
+      'html' => $this->load->view('partials/comment', [
+        'comment' => $this->Post_model->get_comment($comment_id),
+        'post' => $post,
+      ], TRUE),
+      'csrf_token' => $this->security->get_csrf_hash()
+    ]);
+  }
+
+  private function _notify_mentioned($content, $post, $user_id) {
+    $this->load->model('User_model');
+    // At most 10, so one comment cannot be used to alert everyone.
+    $names = array_slice(parse_mentions($content), 0, 10);
+    foreach ($this->User_model->get_ids_by_usernames($names) as $mentioned_id) {
+      // The owner already hears about the comment; create() skips the writer.
+      if ((int) $mentioned_id !== (int) $post['user_id']) {
+        $this->Notification_model->create($mentioned_id, $user_id, 'mention', $post['id']);
+      }
+    }
+  }
+
+  public function delete_comment() {
+    header('Content-Type: application/json');
+    $deleted = $this->Post_model->delete_comment(
+      (int) $this->input->post('comment_id'),
+      (int) $this->session->userdata('user_id')
+    );
+    echo json_encode([
+      'status' => $deleted ? 'success' : 'error',
+      'csrf_token' => $this->security->get_csrf_hash()
+    ]);
   }
 
   public function toggle_bookmark() {
