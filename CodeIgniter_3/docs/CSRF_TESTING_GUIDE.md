@@ -81,7 +81,7 @@
    
    // Wait a moment, then test
    setTimeout(() => {
-       toggleLike(1, (response) => {  // Replace 1 with actual post ID
+       csrfPost('http://localhost/VividSpace/VividSpace/CodeIgniter_3/index.php/post/toggle_like', { post_id: 1 }, (response) => {  // Replace 1 with actual post ID
            console.log('Like toggled:', response);
        });
    }, 1000);
@@ -91,12 +91,12 @@
 
 ```javascript
 // Follow a user
-followUser(2, (response) => {  // Replace 2 with actual user ID
+csrfPost('http://localhost/VividSpace/VividSpace/CodeIgniter_3/index.php/follow/do_follow', { following_id: 2 }, (response) => {  // Replace 2 with actual user ID
     console.log('Follow result:', response);
 });
 
 // Unfollow a user
-unfollowUser(2, (response) => {
+csrfPost('http://localhost/VividSpace/VividSpace/CodeIgniter_3/index.php/follow/do_unfollow', { following_id: 2 }, (response) => {
     console.log('Unfollow result:', response);
 });
 ```

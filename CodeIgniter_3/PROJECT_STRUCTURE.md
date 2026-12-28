@@ -44,7 +44,8 @@ VividSpace/
     │   │   │   ├── header.php                     # Shared header (logo, nav, search, bell)
     │   │   │   ├── post_card.php                  # Full interactive post card
     │   │   │   ├── feed_cards.php                 # Minimal HTML cards — appended by feed IS
-    │   │   │   └── profile_cards.php              # Minimal HTML cards — appended by profile IS
+    │   │   │   ├── profile_cards.php              # Minimal HTML cards — appended by profile IS
+    │   │   │   └── post_scripts.php               # Loads the scripts for pages with posts
     │   │   │
     │   │   ├── landing_page.php                   # Public homepage
     │   │   ├── login.php                          # Login (dark auth-card layout)
@@ -73,7 +74,8 @@ VividSpace/
     │   ├── css/
     │   │   └── app.css                            # Shared styles + Bootstrap Icons CDN import
     │   └── js/
-    │       └── csrf-ajax.js                       # csrfPost() — injects CSRF token into AJAX
+    │       ├── csrf-ajax.js                       # csrfPost() — injects CSRF token into AJAX
+    │       └── post-actions.js                    # Like, bookmark, comment, post pop-up
     │
     ├── Images/
     │   ├── vividSpace_Logo.png                    # Icon only — app header
@@ -228,10 +230,10 @@ Intersection Observer fires
 | Controllers | 10 |
 | Models | 4 |
 | Views (main) | 18 |
-| View partials | 4 |
+| View partials | 5 |
 | Helpers | 2 |
 | Core extensions | 1 |
-| JS assets | 1 |
+| JS assets | 2 |
 | CSS assets | 1 |
 | DB tables | 9 |
 

@@ -278,6 +278,17 @@ return [
         }
     },
 
+    'post pages: load the shared like, bookmark and comment code' => function () {
+        $user = new_user();
+        $post = new_post($user);
+        $browser = log_in($user);
+        foreach (['profile', 'profile/feed', 'profile/saved', 'search/hashtag/sunset', "post/detail/$post->id"] as $page) {
+            $body = $browser->get($page)->body;
+            check(strpos($body, 'assets/js/post-actions.js') !== false, "$page should load post-actions.js");
+            check(strpos($body, 'username":"' . $user->name) !== false, "$page should know the username");
+        }
+    },
+
     'private pages: ask logged-out visitors to log in' => function () {
         $browser = browser();
         foreach (['profile', 'profile/feed', 'profile/edit', 'notifications', 'search/result?query=a'] as $page) {

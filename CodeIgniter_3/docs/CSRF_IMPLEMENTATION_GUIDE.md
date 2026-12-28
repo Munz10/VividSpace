@@ -45,71 +45,23 @@ Add this to your view files (e.g., profile.php, post_detail.php):
 
 ### Step 2: Use the Helper Functions
 
-#### Example 1: Like/Unlike a Post
+Call `csrfPost()` for any AJAX request. The token is added for you:
 
 ```html
-<button onclick="handleLike(<?= $post['id']; ?>)">
-    Like (<span id="likes-count-<?= $post['id']; ?>"><?= $post['likes_count']; ?></span>)
-</button>
-
 <script>
-function handleLike(postId) {
-    toggleLike(postId, function(response) {
-        // Update the like count on success
-        document.getElementById('likes-count-' + postId).textContent = response.likes_count;
-    });
-}
+csrfPost('<?= site_url('follow/do_follow'); ?>', { following_id: 2 }, function(response) {
+    // response is the JSON from the controller
+}, function() {
+    // the request failed
+});
 </script>
 ```
 
-#### Example 2: Add a Comment
+Likes, bookmarks, comments and the post pop-up already have shared functions in
+`assets/js/post-actions.js`. To use them on a page, load this after jQuery instead of `csrf-ajax.js`:
 
-```html
-<form onsubmit="handleComment(event, <?= $post['id']; ?>); return false;">
-    <textarea id="comment-text-<?= $post['id']; ?>" placeholder="Add a comment..." required></textarea>
-    <button type="submit">Post Comment</button>
-</form>
-
-<script>
-function handleComment(event, postId) {
-    event.preventDefault();
-    const content = document.getElementById('comment-text-' + postId).value;
-    
-    addComment(postId, content, function(response) {
-        // Clear the textarea
-        document.getElementById('comment-text-' + postId).value = '';
-        // Refresh comments or add to list
-        alert('Comment added successfully!');
-    });
-}
-</script>
-```
-
-#### Example 3: Follow/Unfollow a User
-
-```html
-<button id="follow-btn-<?= $user['id']; ?>" 
-        onclick="handleFollow(<?= $user['id']; ?>, <?= $is_following ? 'true' : 'false'; ?>)">
-    <?= $is_following ? 'Unfollow' : 'Follow'; ?>
-</button>
-
-<script>
-function handleFollow(userId, isFollowing) {
-    const btn = document.getElementById('follow-btn-' + userId);
-    
-    if (isFollowing) {
-        unfollowUser(userId, function(response) {
-            btn.textContent = 'Follow';
-            btn.onclick = function() { handleFollow(userId, false); };
-        });
-    } else {
-        followUser(userId, function(response) {
-            btn.textContent = 'Unfollow';
-            btn.onclick = function() { handleFollow(userId, true); };
-        });
-    }
-}
-</script>
+```php
+<?php $this->load->view('partials/post_scripts'); ?>
 ```
 
 ### Step 3: For Regular Forms (Non-AJAX)

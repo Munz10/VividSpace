@@ -74,59 +74,6 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
-<script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
-
-<script>
-    function openPostModal(postId) {
-        $('#modal-post-body').html('<div class="text-center py-4">Loading…</div>');
-        $('#post-modal').modal('show');
-        csrfPost('<?= site_url('post/modal_content'); ?>/' + postId, {}, function(res) {
-            if (res.status === 'success') { $('#modal-post-body').html(res.html); }
-            else { $('#modal-post-body').html('<p class="text-danger">Could not load post.</p>'); }
-        }, function() { $('#modal-post-body').html('<p class="text-danger">Request failed.</p>'); });
-    }
-
-    function toggleLike(postId) {
-        var $btn = $('#like-btn-' + postId);
-        if ($btn.hasClass('loading')) return;
-        $btn.addClass('loading');
-        csrfPost('<?= site_url('post/toggle_like'); ?>', { post_id: postId }, function(r) {
-            $btn.removeClass('loading');
-            if (r.status === 'success') { $('#like-count-' + postId).text(r.likes_count); $('#like-btn-' + postId).toggleClass('liked', !!r.is_liked); }
-        }, function() { $btn.removeClass('loading'); });
-    }
-
-    function toggleBookmark(postId) {
-        var $btn = $('#bm-btn-' + postId);
-        if ($btn.hasClass('loading')) return;
-        $btn.addClass('loading');
-        csrfPost('<?= site_url('post/toggle_bookmark'); ?>', { post_id: postId }, function(r) {
-            $btn.removeClass('loading');
-            if (r.status === 'success') $btn.toggleClass('saved', !!r.is_saved);
-        }, function() { $btn.removeClass('loading'); });
-    }
-
-    function addComment(postId) {
-        var $input = $('#comment-content-' + postId);
-        var content = $input.val().trim();
-        if (!content) return;
-        var $submit = $('#comment-submit-' + postId);
-        $submit.prop('disabled', true).text('Posting…');
-        csrfPost('<?= site_url('post/add_comment'); ?>', { post_id: postId, content: content }, function(r) {
-            $submit.prop('disabled', false).text('Post');
-            if (r.status === 'success') {
-                var $item = $('<div class="comment-item"></div>');
-                $item.append($('<strong></strong>').text('@<?= addslashes($this->session->userdata('username')); ?> '));
-                $item.append(document.createTextNode(content));
-                $('#comments-container-' + postId).append($item);
-                $input.val('');
-                var n = parseInt($('#comment-count-' + postId).text(), 10) || 0;
-                $('#comment-count-' + postId).text(n + 1);
-            } else {
-                $('#comment-error-' + postId).text('Could not post comment.');
-            }
-        }, function() { $submit.prop('disabled', false).text('Post'); });
-    }
-</script>
+<?php $this->load->view('partials/post_scripts'); ?>
 </body>
 </html>

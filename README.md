@@ -140,7 +140,8 @@ VividSpace/
     │   │   │   ├── header.php             # Shared page header
     │   │   │   ├── post_card.php          # Full interactive post card
     │   │   │   ├── feed_cards.php         # Minimal card for feed AJAX append
-    │   │   │   └── profile_cards.php      # Minimal card for profile AJAX append
+    │   │   │   ├── profile_cards.php      # Minimal card for profile AJAX append
+    │   │   │   └── post_scripts.php       # Loads the scripts for pages with posts
     │   │   ├── landing_page.php           # Public homepage
     │   │   ├── login.php                  # Login
     │   │   ├── signup.php                 # Registration
@@ -165,7 +166,8 @@ VividSpace/
     │   ├── css/
     │   │   └── app.css                    # Shared styles + Bootstrap Icons import
     │   └── js/
-    │       └── csrf-ajax.js               # csrfPost() AJAX helper
+    │       ├── csrf-ajax.js               # csrfPost() AJAX helper
+    │       └── post-actions.js            # Like, bookmark, comment, post pop-up
     ├── Images/
     │   ├── vividSpace_Logo.png            # Icon only — used in app header
     │   ├── vividSpace_Intro.png           # Logo + name — used on login/signup

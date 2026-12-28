@@ -111,88 +111,14 @@
     </div>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
+    <?php $this->load->view('partials/post_scripts'); ?>
 
     <script>
-        function toggleLike(postId) {
-            var $btn = $('#like-btn-' + postId);
-            if ($btn.hasClass('loading')) return;
-            $btn.addClass('loading');
-            $('#like-error-' + postId).text('');
-
-            csrfPost(
-                '<?= site_url('post/toggle_like'); ?>',
-                { post_id: postId },
-                function(response) {
-                    $btn.removeClass('loading');
-                    if (response.status !== 'success') {
-                        $('#like-error-' + postId).text('Could not update like.');
-                        return;
-                    }
-                    $('#like-count-' + postId).text(response.likes_count);
-                    $('#like-btn-' + postId).toggleClass('liked', !!response.is_liked);
-                },
-                function() {
-                    $btn.removeClass('loading');
-                    $('#like-error-' + postId).text('Request failed. Please try again.');
-                }
-            );
-        }
-
         function toggleCommentForm(postId) {
             $('#comment-section-' + postId).toggle();
             if ($('#comment-section-' + postId).is(':visible')) {
                 $('#comment-content-' + postId).focus();
             }
-        }
-
-        function toggleBookmark(postId) {
-            var $btn = $('#bm-btn-' + postId);
-            if ($btn.hasClass('loading')) return;
-            $btn.addClass('loading');
-            csrfPost(
-                '<?= site_url('post/toggle_bookmark'); ?>',
-                { post_id: postId },
-                function(response) {
-                    $btn.removeClass('loading');
-                    if (response.status === 'success') {
-                        $btn.toggleClass('saved', !!response.is_saved);
-                    }
-                },
-                function() { $btn.removeClass('loading'); }
-            );
-        }
-
-        function addComment(postId) {
-            var content = $('#comment-content-' + postId).val().trim();
-            if (!content) return;
-
-            var $submit = $('#comment-submit-' + postId);
-            $submit.prop('disabled', true).text('Posting…');
-            $('#comment-error-' + postId).text('');
-
-            csrfPost(
-                '<?= site_url('post/add_comment'); ?>',
-                { post_id: postId, content: content },
-                function(response) {
-                    $submit.prop('disabled', false).text('Post');
-                    if (response.status !== 'success') {
-                        $('#comment-error-' + postId).text('Could not post comment.');
-                        return;
-                    }
-                    var $item = $('<div class="comment-item"></div>');
-                    $item.append($('<strong></strong>').text('@<?= addslashes((string) $this->session->userdata('username')); ?> '));
-                    $item.append(document.createTextNode(content));
-                    $('#comments-container-' + postId).append($item);
-                    $('#comment-content-' + postId).val('');
-                    var current = parseInt($('#comment-count-' + postId).text(), 10) || 0;
-                    $('#comment-count-' + postId).text(current + 1);
-                },
-                function() {
-                    $submit.prop('disabled', false).text('Post');
-                    $('#comment-error-' + postId).text('Request failed. Please try again.');
-                }
-            );
         }
     </script>
 </body>
