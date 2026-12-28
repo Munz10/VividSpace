@@ -183,7 +183,7 @@
                         return;
                     }
                     var $item = $('<div class="comment-item"></div>');
-                    $item.append($('<strong></strong>').text('@<?= addslashes($this->session->userdata('username')); ?> '));
+                    $item.append($('<strong></strong>').text('@<?= addslashes((string) $this->session->userdata('username')); ?> '));
                     $item.append(document.createTextNode(content));
                     $('#comments-container-' + postId).append($item);
                     $('#comment-content-' + postId).val('');

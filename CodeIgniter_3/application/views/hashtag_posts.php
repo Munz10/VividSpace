@@ -113,7 +113,7 @@
             $submit.prop('disabled', false).text('Post');
             if (r.status === 'success') {
                 var $item = $('<div class="comment-item"></div>');
-                $item.append($('<strong></strong>').text('@<?= addslashes($this->session->userdata('username')); ?> '));
+                $item.append($('<strong></strong>').text('@<?= addslashes((string) $this->session->userdata('username')); ?> '));
                 $item.append(document.createTextNode(content));
                 $('#comments-container-' + postId).append($item);
                 $input.val('');

@@ -1,0 +1,217 @@
+<?php
+/** The tests. Each one creates its own users and posts. */
+
+function profile_fields($user, array $changes = []) {
+    return $changes + ['first_name' => 'Ann', 'last_name' => 'Lee', 'bio' => 'Hello', 'email' => $user->email];
+}
+
+return [
+
+    // ---- Login and signup ----
+
+    'login: correct password opens the feed' => function () {
+        $browser = log_in(new_user());
+        check_same(200, $browser->get('profile/feed')->status, 'feed status');
+    },
+
+    'login: wrong password is refused' => function () {
+        $browser = browser();
+        $result = $browser->post('login/process', ['username' => new_user()->name, 'password' => 'wrong'])->json();
+        check_same('error', $result['status'], 'login');
+        check(strpos($browser->get('profile/feed')->location, 'login') !== false, 'the feed should redirect to login');
+    },
+
+    'login: blocked after five wrong passwords' => function () {
+        $user = new_user();
+        $browser = browser();
+        for ($i = 1; $i <= 5; $i++) {
+            $browser->post('login/process', ['username' => $user->name, 'password' => 'wrong']);
+            check_same(200, $browser->status, "attempt $i");
+        }
+        $browser->post('login/process', ['username' => $user->name, 'password' => PASSWORD]);
+        check_same(429, $browser->status, 'sixth attempt, even with the right password');
+    },
+
+    'signup: creates an account that can log in' => function () {
+        $browser = browser();
+        $result = $browser->post('signup/create', ['username' => 'newcomer', 'email' => 'newcomer@example.com', 'password' => PASSWORD])->json();
+        check_same(true, $result['success'], 'signup');
+        log_in((object) ['name' => 'newcomer']);
+    },
+
+    'signup: short password is refused' => function () {
+        $result = browser()->post('signup/create', ['username' => 'shorty', 'email' => 'shorty@example.com', 'password' => '1234567'])->json();
+        check_same(false, $result['success'], 'signup');
+        check_same(0, count_rows('users', "username = 'shorty'"), 'accounts created');
+    },
+
+    'signup: used username or email is refused' => function () {
+        $user = new_user();
+        $before = count_rows('users', '1');
+        $same_name = browser()->post('signup/create', ['username' => $user->name, 'email' => 'other@example.com', 'password' => PASSWORD])->json();
+        check_same(false, $same_name['success'], 'same username');
+        $same_email = browser()->post('signup/create', ['username' => 'someone_else', 'email' => $user->email, 'password' => PASSWORD])->json();
+        check_same(false, $same_email['success'], 'same email');
+        check_same($before, count_rows('users', '1'), 'number of accounts');
+    },
+
+    // ---- Posts ----
+
+    'post deletion: owner can delete, including likes, comments and image' => function () {
+        $owner = new_user();
+        $other = new_user();
+        $post = new_post($owner);
+        insert('likes', ['post_id' => $post->id, 'user_id' => $other->id]);
+        insert('comments', ['post_id' => $post->id, 'user_id' => $other->id, 'content' => 'Nice']);
+
+        log_in($owner)->post("profile/delete_post/$post->id");
+        check_same(0, count_rows('posts', "id = $post->id"), 'posts left');
+        check_same(0, count_rows('likes', "post_id = $post->id"), 'likes left');
+        check_same(0, count_rows('comments', "post_id = $post->id"), 'comments left');
+        check(!file_there($post->image), 'the image file should be gone');
+    },
+
+    'post deletion: a link cannot delete a post' => function () {
+        $owner = new_user();
+        $post = new_post($owner);
+        check_same(405, log_in($owner)->get("profile/delete_post/$post->id")->status, 'status');
+        check_same(1, count_rows('posts', "id = $post->id"), 'posts left');
+    },
+
+    'post deletion: needs a CSRF token' => function () {
+        $owner = new_user();
+        $post = new_post($owner);
+        check_same(403, log_in($owner)->postWithoutToken("profile/delete_post/$post->id", ['x' => '1'])->status, 'status');
+        check_same(1, count_rows('posts', "id = $post->id"), 'posts left');
+    },
+
+    'post deletion: other users are refused' => function () {
+        $post = new_post(new_user());
+        check_same(403, log_in(new_user())->post("profile/delete_post/$post->id")->status, 'status');
+        check_same(1, count_rows('posts', "id = $post->id"), 'posts left');
+        check(file_there($post->image), 'the image file should still be there');
+    },
+
+    'comments: text is kept as typed and shown safely' => function () {
+        $user = new_user();
+        $post = new_post($user);
+        $text = "I <3 this \u{1F600} <script>alert(1)</script>";
+        $browser = log_in($user);
+        $browser->post('post/add_comment', ['post_id' => $post->id, 'content' => $text]);
+        check_same($text, value("SELECT content FROM comments WHERE post_id = $post->id"), 'saved comment');
+        $browser->get("post/detail/$post->id");
+        check(strpos($browser->body, '<script>alert(1)') === false, 'the script must not run');
+        check(strpos($browser->body, "I &lt;3 this \u{1F600} &lt;script&gt;") !== false, 'the comment should be shown as text');
+    },
+
+    'notifications: liking again does not notify again' => function () {
+        $owner = new_user();
+        $post = new_post($owner);
+        $browser = log_in(new_user());
+        for ($i = 0; $i < 3; $i++) { // like, unlike, like
+            $browser->post('post/toggle_like', ['post_id' => $post->id]);
+        }
+        check_same(1, count_rows('likes', "post_id = $post->id"), 'likes');
+        check_same(1, count_rows('notifications', "user_id = $owner->id"), 'notifications');
+    },
+
+    // ---- Profile edits ----
+
+    'profile edit: valid changes are saved' => function () {
+        $user = new_user();
+        $bio = "I <3 photos \u{1F4F7}";
+        log_in($user)->post('profile/update', profile_fields($user, ['bio' => $bio]));
+        check_same($bio, value("SELECT bio FROM users WHERE id = $user->id"), 'bio');
+        check_same('Ann', value("SELECT first_name FROM users WHERE id = $user->id"), 'first name');
+    },
+
+    'profile edit: bad input is refused and kept in the form' => function () {
+        $user = new_user();
+        $other = new_user();
+        $browser = log_in($user);
+        $bad = [
+            'invalid email'  => ['email' => 'nope'],
+            'used email'     => ['email' => $other->email],
+            'long name'      => ['last_name' => str_repeat('x', 51)],
+            'long biography' => ['bio' => str_repeat('x', 501)],
+        ];
+        foreach ($bad as $what => $change) {
+            $browser->post('profile/update', profile_fields($user, $change + ['first_name' => 'Typed']));
+            check(strpos($browser->body, 'alert-danger') !== false, "$what: an error should be shown");
+            check(strpos($browser->body, 'value="Typed"') !== false, "$what: the typed name should still be there");
+        }
+        check_same(null, value("SELECT first_name FROM users WHERE id = $user->id"), 'saved first name');
+        check_same($user->email, value("SELECT email FROM users WHERE id = $user->id"), 'saved email');
+    },
+
+    'profile edit: saved text cannot inject HTML into the form' => function () {
+        $user = new_user();
+        $browser = log_in($user);
+        $attack = '"><script>alert(1)</script>';
+        $browser->post('profile/update', profile_fields($user, ['first_name' => $attack, 'bio' => '</textarea>' . $attack]));
+        check_same($attack, value("SELECT first_name FROM users WHERE id = $user->id"), 'saved first name');
+        check(strpos($browser->get('profile/edit')->body, '<script>alert(1)') === false, 'the script must not run');
+    },
+
+    'profile edit: a new picture replaces the old file' => function () {
+        $user = new_user();
+        $browser = log_in($user);
+        $sql = "SELECT profile_image FROM users WHERE id = $user->id";
+        $browser->post('profile/update', profile_fields($user, ['profile_image' => png()]));
+        $first = value($sql);
+        check($first && file_there($first), 'the first picture should be saved');
+        $browser->post('profile/update', profile_fields($user, ['profile_image' => png()]));
+        $second = value($sql);
+        check($second !== $first && file_there($second), 'the second picture should be saved');
+        check(!file_there($first), 'the first picture should be gone');
+    },
+
+    // ---- Account deletion ----
+
+    'account deletion: removes everything of that user and nothing else' => function () {
+        $user = new_user();
+        $other = new_user();
+        $mine = new_post($user);
+        $theirs = new_post($other);
+        foreach ([[$mine, $other], [$theirs, $user], [$theirs, $other]] as list($post, $by)) {
+            insert('likes', ['post_id' => $post->id, 'user_id' => $by->id]);
+            insert('comments', ['post_id' => $post->id, 'user_id' => $by->id, 'content' => 'Hi']);
+        }
+        insert('user_follows', ['follower_id' => $user->id, 'following_id' => $other->id]);
+
+        log_in($user)->post('profile/delete_account', ['password' => PASSWORD]);
+
+        check_same(0, count_rows('users', "id = $user->id"), 'account left');
+        check_same(0, count_rows('posts', "user_id = $user->id"), 'posts left');
+        check(!file_there($mine->image), 'the image file should be gone');
+        check_same(1, count_rows('posts', "id = $theirs->id"), "other user's post");
+        check_same(1, count_rows('likes', "post_id = $theirs->id"), "other user's like");
+        check_same(1, count_rows('comments', "post_id = $theirs->id"), "other user's comment");
+        check(file_there($theirs->image), "the other user's image should still be there");
+    },
+
+    'account deletion: wrong password is refused' => function () {
+        $user = new_user();
+        log_in($user)->post('profile/delete_account', ['password' => 'wrong']);
+        check_same(1, count_rows('users', "id = $user->id"), 'accounts');
+    },
+
+    // ---- Logged-out visitors ----
+    // Browser fails a test when a page shows a PHP warning.
+
+    'public pages: open without errors when logged out' => function () {
+        $post = new_post(new_user());
+        $browser = browser();
+        check(strpos($browser->get('')->body, 'Welcome to VividSpace') !== false, 'the landing page should be the home page');
+        foreach (['login', 'signup', "post/detail/$post->id", 'search/hashtag/sunset'] as $page) {
+            check_same(200, $browser->get($page)->status, $page);
+        }
+    },
+
+    'private pages: ask logged-out visitors to log in' => function () {
+        $browser = browser();
+        foreach (['profile', 'profile/feed', 'profile/edit', 'notifications', 'search/result?query=a'] as $page) {
+            check(strpos($browser->get($page)->location, '/login') !== false, "$page should redirect to login");
+        }
+    },
+];

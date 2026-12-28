@@ -181,103 +181,27 @@ VividSpace/
 
 ## Database Setup
 
-```sql
-CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE vivid_space_db;
+1. Create the database:
 
--- Users
-CREATE TABLE users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    first_name VARCHAR(50),
-    last_name VARCHAR(50),
-    bio TEXT,
-    profile_image VARCHAR(255),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_username (username),
-    INDEX idx_email (email)
-);
+   ```sql
+   CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+   ```
 
--- Posts
-CREATE TABLE posts (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    caption TEXT,
-    image_path VARCHAR(255) NOT NULL,
-    hashtags VARCHAR(255),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_user_posts (user_id, created_at)
-);
-
--- Follows
-CREATE TABLE user_follows (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    follower_id INT NOT NULL,
-    following_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_follow (follower_id, following_id),
-    INDEX idx_follower (follower_id),
-    INDEX idx_following (following_id)
-);
-
--- Likes
-CREATE TABLE likes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    post_id INT NOT NULL,
-    user_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_like (post_id, user_id),
-    INDEX idx_post_likes (post_id)
-);
-
--- Comments
-CREATE TABLE comments (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    post_id INT NOT NULL,
-    user_id INT NOT NULL,
-    content TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_post_comments (post_id, created_at)
-);
-
--- Bookmarks
-CREATE TABLE bookmarks (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    post_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_bookmark (user_id, post_id),
-    INDEX idx_user_bookmarks (user_id)
-);
-
--- Notifications
-CREATE TABLE notifications (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id   INT NOT NULL,
-    actor_id  INT NOT NULL,
-    type      VARCHAR(50) NOT NULL,
-    entity_id INT,
-    is_read   TINYINT(1) DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id)  REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE,
-    INDEX idx_user_notifs (user_id, is_read)
-);
-```
+2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all seven tables.
 
 **Upgrading an older database?** Back it up, then run `CodeIgniter_3/db/utf8mb4.sql` once so emojis are stored correctly.
+
+---
+
+## Automated Tests
+
+Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need to be running:
+
+```
+C:\xampp\php\php.exe tests/run.php
+```
+
+The tests cover login, signup, posts, profile edits, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
 
 ---
 

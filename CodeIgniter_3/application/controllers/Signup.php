@@ -43,7 +43,10 @@ class Signup extends MY_Controller {
             'last_name'   => $this->input->post('last_name'),
         ];
 
-        $user_id = $this->User_model->insert_user($userData);
+        // Check here as well as in the page: the live check can be skipped.
+        $taken = $this->User_model->checkUser($userData['username']) > 0
+            || $this->User_model->email_exists($userData['email']);
+        $user_id = $taken ? false : $this->User_model->insert_user($userData);
 
         if (!$user_id) {
             echo json_encode([
