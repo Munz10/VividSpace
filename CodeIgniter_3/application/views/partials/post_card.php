@@ -18,11 +18,9 @@ $post_id = (int) $post['id'];
         <?php if (!empty($post['hashtags'])): ?>
             <p class="hashtags mb-1">
                 <?php
-                $tags = preg_split('/[\s,]+/', $post['hashtags'], -1, PREG_SPLIT_NO_EMPTY);
-                foreach ($tags as $tag):
-                    $clean = ltrim($tag, '#');
+                foreach (parse_hashtags($post['hashtags']) as $tag):
                 ?>
-                    <a href="<?= site_url('search/hashtag/' . urlencode($clean)); ?>" class="hashtag-link">#<?= esc($clean); ?></a>
+                    <a href="<?= site_url('search/hashtag/' . rawurlencode($tag)); ?>" class="hashtag-link">#<?= esc($tag); ?></a>
                 <?php endforeach; ?>
             </p>
         <?php endif; ?>

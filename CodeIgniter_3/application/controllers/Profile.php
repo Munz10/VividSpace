@@ -76,7 +76,7 @@ class Profile extends MY_Controller {
             return;
         }
 
-        $this->db->insert('posts', [
+        $this->Post_model->create_post([
             'user_id'    => $this->session->userdata('user_id'),
             'caption'    => $this->input->post('caption'),
             'image_path' => 'uploads/' . $upload['file_name'],

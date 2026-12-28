@@ -115,6 +115,76 @@ return [
         check_same(1, count_rows('notifications', "user_id = $owner->id"), 'notifications');
     },
 
+    // ---- Hashtags ----
+
+    'hashtags: only exact matches are found' => function () {
+        $browser = log_in(new_user());
+        $add = function ($caption, $hashtags) use ($browser) {
+            $browser->post('profile/save_post', ['caption' => $caption, 'hashtags' => $hashtags, 'post_image' => png()]);
+        };
+        $add('about art', '#Art, #art #museum');
+        $add('about a party', '#party');
+        $add('about coffee', "#caf\u{E9} #\u{1F600}");
+        $shown = function ($tag) {
+            $body = browser()->get('search/hashtag/' . rawurlencode($tag))->body;
+            preg_match_all('/about (?:art|a party|coffee)/', $body, $found);
+            return $found[0];
+        };
+        check_same(['about art'], $shown('art'), '#art');
+        check_same(['about art'], $shown('MUSEUM'), '#MUSEUM');
+        check_same(['about a party'], $shown('party'), '#party');
+        check_same(['about coffee'], $shown("caf\u{E9}"), 'accented hashtag');
+        check_same(['about coffee'], $shown("\u{1F600}"), 'emoji hashtag');
+        check_same([], $shown("\u{1F602}"), 'a different emoji');
+    },
+
+    'hashtags: editing a post changes where it is found' => function () {
+        $user = new_user();
+        $post = new_post($user, 'moved post');
+        $browser = log_in($user);
+        $browser->post('post/update', ['id' => $post->id, 'caption' => 'moved post', 'hashtags' => '#before']);
+        $browser->post('post/update', ['id' => $post->id, 'caption' => 'moved post', 'hashtags' => '#after']);
+        check(strpos($browser->get('search/hashtag/before')->body, 'moved post') === false, 'should leave the old hashtag');
+        check(strpos($browser->get('search/hashtag/after')->body, 'moved post') !== false, 'should join the new hashtag');
+    },
+
+    'hashtags: every post can be reached through the pages' => function () {
+        $user = new_user();
+        $tag = insert('tags', ['name' => 'many']);
+        for ($i = 1; $i <= 25; $i++) {
+            insert('post_tags', ['post_id' => new_post($user, "many-$i.")->id, 'tag_id' => $tag]);
+        }
+        $browser = browser();
+        $seen = [];
+        for ($path = 'search/hashtag/many', $pages = 0; $path && $pages < 10; $pages++) {
+            $body = $browser->get($path)->body;
+            preg_match_all('/many-\d+\./', $body, $found);
+            $seen = array_merge($seen, $found[0]);
+            $path = preg_match('#index\.php/([^"]+)">Next#', $body, $next) ? $next[1] : null;
+        }
+        check_same(3, $pages, 'pages');
+        check_same(25, count($seen), 'posts shown');
+        check_same(25, count(array_unique($seen)), 'different posts shown');
+        check(strpos($body, '25 posts') !== false, 'the total should be shown');
+    },
+
+    'database: refuses duplicate emails and likes' => function () {
+        $user = new_user();
+        $post = new_post($user);
+        $like = ['post_id' => $post->id, 'user_id' => $user->id];
+        insert('likes', $like);
+        $rows = ['likes' => $like, 'users' => ['username' => 'copycat', 'email' => $user->email, 'password_hash' => 'x']];
+        foreach ($rows as $table => $row) {
+            try {
+                insert($table, $row);
+                $refused = false;
+            } catch (mysqli_sql_exception $e) {
+                $refused = true;
+            }
+            check($refused, "a duplicate row in $table should be refused");
+        }
+    },
+
     // ---- Profile edits ----
 
     'profile edit: valid changes are saved' => function () {

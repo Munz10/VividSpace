@@ -28,7 +28,7 @@
     <?php $this->load->view('partials/header'); ?>
 
     <h4 class="mt-3">#<?= htmlspecialchars($tag); ?></h4>
-    <p class="text-muted"><?= count($posts); ?><?= !empty($has_more) ? '+' : ''; ?> post<?= count($posts) !== 1 ? 's' : ''; ?></p>
+    <p class="text-muted"><?= $total; ?> post<?= $total !== 1 ? 's' : ''; ?></p>
 
     <?php if (empty($posts)): ?>
         <div class="text-center py-5">
@@ -51,6 +51,21 @@
                 </div>
             <?php endforeach; ?>
         </div>
+
+        <?php if ($pages > 1): ?>
+            <?php $tag_url = site_url('search/hashtag/' . rawurlencode($tag)) . '/'; ?>
+            <nav class="mt-3" aria-label="Pages">
+                <ul class="pagination justify-content-center">
+                    <?php if ($page > 1): ?>
+                        <li class="page-item"><a class="page-link" href="<?= $tag_url . ($page - 1); ?>">Previous</a></li>
+                    <?php endif; ?>
+                    <li class="page-item disabled"><span class="page-link">Page <?= $page; ?> of <?= $pages; ?></span></li>
+                    <?php if ($page < $pages): ?>
+                        <li class="page-item"><a class="page-link" href="<?= $tag_url . ($page + 1); ?>">Next</a></li>
+                    <?php endif; ?>
+                </ul>
+            </nav>
+        <?php endif; ?>
     <?php endif; ?>
 </div>
 

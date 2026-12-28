@@ -229,11 +229,11 @@ Intersection Observer fires
 | Models | 4 |
 | Views (main) | 18 |
 | View partials | 4 |
-| Helpers | 1 |
+| Helpers | 2 |
 | Core extensions | 1 |
 | JS assets | 1 |
 | CSS assets | 1 |
-| DB tables | 7 |
+| DB tables | 9 |
 
 ---
 

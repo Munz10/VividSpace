@@ -39,13 +39,21 @@ class Search extends MY_Controller {
         $this->load->view('search_result', $data);
     }
 
-    public function hashtag($tag) {
-        $tag = trim($this->uri->segment(3));
-        if (!$tag) { redirect('profile/feed'); return; }
+    public function hashtag($tag = '', $page = 1) {
+        $tags = parse_hashtags(rawurldecode($tag));
+        if (!$tags) { redirect('profile/feed'); return; }
 
-        $data['tag']      = $tag;
-        $data['posts']    = $this->Post_model->get_posts_by_hashtag($tag);
-        $data['has_more'] = count($data['posts']) === 12;
+        $tag      = $tags[0];
+        $per_page = 12;
+        $total    = $this->Post_model->count_posts_by_hashtag($tag);
+        $pages    = max(1, (int) ceil($total / $per_page));
+        $page     = min(max(1, (int) $page), $pages);
+
+        $data['tag']   = $tag;
+        $data['posts'] = $this->Post_model->get_posts_by_hashtag($tag, $per_page, ($page - 1) * $per_page);
+        $data['total'] = $total;
+        $data['page']  = $page;
+        $data['pages'] = $pages;
         $this->load->view('hashtag_posts', $data);
     }
 

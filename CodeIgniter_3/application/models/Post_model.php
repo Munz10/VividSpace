@@ -22,6 +22,36 @@ class Post_model extends CI_Model {
         return $this->db->get()->result_array();
     }
 
+    /** Returns the new post's id, or false. */
+    public function create_post($data) {
+        $this->db->trans_start();
+        $this->db->insert('posts', $data);
+        $post_id = $this->db->insert_id();
+        $this->set_tags($post_id, $data['hashtags']);
+        $this->db->trans_complete();
+        return $this->db->trans_status() ? $post_id : false;
+    }
+
+    // posts.hashtags keeps the text as typed; post_tags is what hashtag pages use.
+    private function set_tags($post_id, $hashtags) {
+        $this->db->where('post_id', $post_id)->delete('post_tags');
+
+        $names = array_map(function ($tag) {
+            return mb_strtolower($tag, 'UTF-8');
+        }, parse_hashtags($hashtags));
+        if (!$names) {
+            return;
+        }
+
+        foreach ($names as $name) {
+            $this->db->query('INSERT IGNORE INTO tags (name) VALUES (?)', [$name]);
+        }
+        $tags = $this->db->select('id')->where_in('name', $names)->get('tags')->result_array();
+        foreach ($tags as $tag) {
+            $this->db->insert('post_tags', ['post_id' => $post_id, 'tag_id' => $tag['id']]);
+        }
+    }
+
     public function get_post_by_id($post_id) {
         $this->db->select('
             posts.*,
@@ -51,7 +81,8 @@ class Post_model extends CI_Model {
             $this->db->delete('likes', ['post_id' => $post_id, 'user_id' => $user_id]);
             $is_liked = false;
         } else {
-            $this->db->insert('likes', ['post_id' => $post_id, 'user_id' => $user_id]);
+            // IGNORE: a double click may already have added it.
+            $this->db->query('INSERT IGNORE INTO likes (post_id, user_id) VALUES (?, ?)', [$post_id, $user_id]);
             $is_liked = true;
         }
 
@@ -145,10 +176,24 @@ class Post_model extends CI_Model {
             return false;
         }
 
-        $this->db->where('id', $post_id);
-        $this->db->where('user_id', $user_id);
-        $this->db->update('posts', $clean);
-        return $this->db->affected_rows() >= 0 && $this->is_owner($post_id, $user_id);
+        if (!$this->is_owner($post_id, $user_id)) {
+            return false;
+        }
+
+        $this->db->trans_start();
+        $this->db->where('id', $post_id)->update('posts', $clean);
+        if (array_key_exists('hashtags', $clean)) {
+            $this->set_tags($post_id, $clean['hashtags']);
+        }
+        $this->db->trans_complete();
+        return $this->db->trans_status();
+    }
+
+    public function count_posts_by_hashtag($tag) {
+        return $this->db->from('post_tags')
+                        ->join('tags', 'tags.id = post_tags.tag_id')
+                        ->where('tags.name', mb_strtolower($tag, 'UTF-8'))
+                        ->count_all_results();
     }
 
     public function get_posts_by_hashtag($tag, $limit = 12, $offset = 0) {
@@ -160,8 +205,11 @@ class Post_model extends CI_Model {
         ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
-        $this->db->like('posts.hashtags', $tag);
+        $this->db->join('post_tags', 'post_tags.post_id = posts.id');
+        $this->db->join('tags', 'tags.id = post_tags.tag_id');
+        $this->db->where('tags.name', mb_strtolower($tag, 'UTF-8'));
         $this->db->order_by('posts.created_at', 'DESC');
+        $this->db->order_by('posts.id', 'DESC'); // keeps pages stable when times match
         $this->db->limit($limit, $offset);
         return $this->db->get()->result_array();
     }

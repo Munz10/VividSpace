@@ -57,7 +57,7 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 ### Discovery
 - Personalized feed — posts from followed users, newest first
 - Infinite scroll on feed and profile grids (Intersection Observer)
-- Hashtag pages — all posts tagged with a given hashtag
+- Hashtag pages — all posts with exactly that hashtag, 12 per page
 - Saved Posts page — your bookmarked posts
 - User search — full results page + live header autocomplete (self excluded)
 
@@ -187,9 +187,12 @@ VividSpace/
    CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
    ```
 
-2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all seven tables.
+2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all nine tables.
 
-**Upgrading an older database?** Back it up, then run `CodeIgniter_3/db/utf8mb4.sql` once so emojis are stored correctly.
+**Upgrading an older database?** Back it up, then import these files from `CodeIgniter_3/db/` in order:
+
+1. `utf8mb4.sql` stores emojis correctly.
+2. `tags_and_unique_rules.sql` moves hashtags into their own tables and blocks duplicate likes and emails.
 
 ---
 
@@ -201,7 +204,7 @@ Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need t
 C:\xampp\php\php.exe tests/run.php
 ```
 
-The tests cover login, signup, posts, profile edits, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
+The tests cover login, signup, posts, profile edits, hashtags, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
 
 ---
 
