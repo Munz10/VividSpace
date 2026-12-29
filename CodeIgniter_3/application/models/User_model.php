@@ -46,8 +46,9 @@ class User_model extends CI_Model {
         }
 
         if (password_needs_rehash($user_info->password_hash, PASSWORD_DEFAULT)) {
+            $user_info->password_hash = password_hash($password, PASSWORD_DEFAULT);
             $this->db->where('id', $user_info->id)
-                     ->update('users', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+                     ->update('users', ['password_hash' => $user_info->password_hash]);
         }
 
         return $user_info;
@@ -75,6 +76,31 @@ class User_model extends CI_Model {
             $this->db->where('id !=', (int) $exclude_id);
         }
         return $this->db->count_all_results('users') > 0;
+    }
+
+    public function get_user_by_email($email) {
+        return $this->db->select('id, username, email')->get_where('users', ['email' => $email])->row();
+    }
+
+    /** What MY_Controller needs on every page. Never pass password_hash to a view. */
+    public function get_account($user_id) {
+        return $this->db->select('id, username, email, email_verified, password_hash')
+                        ->get_where('users', ['id' => (int) $user_id])
+                        ->row();
+    }
+
+    /** Kept in the session, so that changing the password ends other logins. */
+    public static function password_mark($password_hash) {
+        return hash('sha256', $password_hash);
+    }
+
+    public function password_matches($user_id, $password) {
+        $account = $this->get_account($user_id);
+        return $account && is_string($password) && password_verify($password, $account->password_hash);
+    }
+
+    public function mark_email_verified($user_id) {
+        $this->db->where('id', (int) $user_id)->update('users', ['email_verified' => 1]);
     }
 
     public function get_user_by_id($user_id) {

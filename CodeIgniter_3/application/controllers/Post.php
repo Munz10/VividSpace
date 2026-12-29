@@ -70,6 +70,15 @@ class Post extends MY_Controller {
     $content = is_string($content) ? trim($content) : '';
     $post    = $this->Post_model->get_post_by_id((int) $this->input->post('post_id'));
 
+    if (!$this->account->email_verified) {
+      echo json_encode([
+        'status' => 'error',
+        'message' => 'Please confirm your email address before commenting.',
+        'csrf_token' => $this->security->get_csrf_hash()
+      ]);
+      return;
+    }
+
     if (!$post || $content === '') {
       echo json_encode([
         'status' => 'error',

@@ -58,11 +58,19 @@ class Profile extends MY_Controller {
     }
     
     public function create_post() {
+        $this->_require_verified_email();
         // Load the create post view
         $this->load->view('create_post');
     }
 
+    private function _require_verified_email() {
+        if (!$this->account->email_verified) {
+            redirect('verify');
+        }
+    }
+
     public function save_post() {
+        $this->_require_verified_email();
         if (empty($_FILES['post_image']['name'])) {
             $this->session->set_flashdata('error', 'Please choose an image to upload.');
             redirect('profile/create_post');
@@ -207,6 +215,13 @@ class Profile extends MY_Controller {
             return;
         }
 
+        // The email address can reset the password, so changing it needs the password.
+        $email_changed = strcasecmp(trim($this->input->post('email')), $this->account->email) !== 0;
+        if ($email_changed && !$this->User_model->password_matches($user_id, $this->input->post('current_password'))) {
+            $this->_show_rejected_edit('Enter your current password to change your email.');
+            return;
+        }
+
         $userData = array(
             'first_name' => $this->input->post('first_name'),
             'last_name' => $this->input->post('last_name'),
@@ -223,7 +238,15 @@ class Profile extends MY_Controller {
             $userData['profile_image'] = 'profile_pics/' . $upload['file_name'];
         }
     
+        if ($email_changed) {
+            $userData['email_verified'] = 0;
+        }
         $updateStatus = $this->User_model->update_user($user_id, $userData);
+        if ($updateStatus && $email_changed) {
+            $this->load->library('mailer');
+            $this->Email_token_model->cancel($user_id); // links sent to the old address
+            $this->mailer->send_verification($this->User_model->get_account($user_id));
+        }
     
         // Check if the update was successful
         if ($updateStatus) {
@@ -297,6 +320,12 @@ class Profile extends MY_Controller {
             redirect('profile/reset_password');
             return;
         }
+
+        $this->load->model('Email_token_model');
+        $this->Email_token_model->cancel($user_id, 'reset');
+        // Stay logged in here; other devices are logged out.
+        $hash = $this->User_model->get_account($user_id)->password_hash;
+        $this->session->set_userdata('password_mark', User_model::password_mark($hash));
 
         $this->session->set_flashdata('success', 'Password updated successfully.');
         redirect('profile/edit');

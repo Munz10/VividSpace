@@ -9,4 +9,13 @@ return [
     'db_name'     => '',
     'db_user'     => '', // not root
     'db_password' => '',
+    // The email account that sends password and confirmation links.
+    'mail' => [
+        'from'       => 'hello@example.com',
+        'host'       => 'smtp.example.com',
+        'port'       => 587,
+        'encryption' => 'tls', // 'tls' for port 587, 'ssl' for port 465
+        'user'       => '',
+        'password'   => '',
+    ],
 ];

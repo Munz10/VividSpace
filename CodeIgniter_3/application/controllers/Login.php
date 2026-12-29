@@ -59,6 +59,7 @@ class Login extends MY_Controller {
             $this->session->set_userdata('logged_in', TRUE);
             $this->session->set_userdata('user_id', $user_info->id);
             $this->session->set_userdata('username', $user_info->username);
+            $this->session->set_userdata('password_mark', User_model::password_mark($user_info->password_hash));
             
             echo json_encode([
                 'status' => 'success',

@@ -55,6 +55,110 @@ return [
         check_same($before, count_rows('users', '1'), 'number of accounts');
     },
 
+    // ---- Forgot password ----
+
+    'password reset: the emailed link sets a new password once' => function () {
+        $user = new_user();
+        $old_login = log_in($user);
+        $browser = browser();
+        $browser->post('password/forgot', ['email' => $user->email]);
+        list($link) = emailed_links($user->email);
+        check(strpos($link, 'password/reset/') === 0, "unexpected link $link");
+        check_same(0, count_rows('email_tokens', "token_hash = '" . basename($link) . "'"), 'tokens stored in plain text');
+
+        $new = ['new_password' => 'a new password', 'confirm_password' => 'a new password'];
+        $browser->post($link, ['confirm_password' => 'different'] + $new);
+        check(strpos($browser->body, 'alert-danger') !== false, 'different passwords should be refused');
+        $browser->post($link, ['new_password' => 'short', 'confirm_password' => 'short']);
+        check(strpos($browser->body, 'alert-danger') !== false, 'a short password should be refused');
+
+        $browser->post($link, $new);
+        check(strpos($browser->location, 'login') !== false, 'should go to login');
+        check(strpos($browser->get('login')->body, 'Your password is changed') !== false, 'login should confirm it');
+        $login = function ($password) use ($user) {
+            return browser()->post('login/process', ['username' => $user->name, 'password' => $password])->json()['status'];
+        };
+        check_same('success', $login('a new password'), 'new password');
+        check_same('error', $login(PASSWORD), 'old password');
+        check(strpos($old_login->get('profile/feed')->location, 'login') !== false, 'earlier logins should be ended');
+        check(strpos($browser->post($link, $new)->body, 'no longer works') !== false, 'the link should work only once');
+    },
+
+    'password reset: expired, replaced and made-up links are refused' => function () {
+        $user = new_user();
+        $browser = browser();
+        $browser->post('password/forgot', ['email' => $user->email]);
+        $browser->post('password/forgot', ['email' => $user->email]);
+        list($first, $second) = emailed_links($user->email);
+        check(strpos($browser->get($second)->body, 'new_password') !== false, 'the newest link should work');
+        $GLOBALS['db']->query("UPDATE email_tokens SET expires_at = NOW() - INTERVAL 1 SECOND WHERE user_id = $user->id");
+        foreach ([$first, $second, 'password/reset/' . str_repeat('0', 64), 'password/reset'] as $link) {
+            check(strpos($browser->get($link)->body, 'no longer works') !== false, "$link should be refused");
+        }
+    },
+
+    'password reset: same answer for unknown emails, and few emails per person' => function () {
+        $user = new_user();
+        $strip = function ($body) {
+            return preg_replace('/\s+/', ' ', strip_tags($body));
+        };
+        $known = $strip(browser()->post('password/forgot', ['email' => $user->email])->body);
+        $unknown = $strip(browser()->post('password/forgot', ['email' => 'nobody@example.com'])->body);
+        check_same($known, $unknown, 'answer');
+        check_same([], emailed_links('nobody@example.com'), 'emails to a stranger');
+        for ($i = 0; $i < 4; $i++) {
+            browser()->post('password/forgot', ['email' => $user->email]);
+        }
+        check_same(3, count(emailed_links($user->email)), 'emails sent');
+    },
+
+    'password change: other logins end, this one stays' => function () {
+        $user = new_user();
+        $here = log_in($user);
+        $elsewhere = log_in($user);
+        $here->post('profile/reset_password', ['old_password' => PASSWORD, 'new_password' => 'a new password', 'confirm_new_password' => 'a new password']);
+        check_same(200, $here->get('profile/feed')->status, 'this login');
+        check(strpos($elsewhere->get('profile/feed')->location, 'login') !== false, 'the other login should be ended');
+    },
+
+    // ---- Email verification ----
+
+    'email verification: needed to post and comment' => function () {
+        $post = new_post(new_user());
+        browser()->post('signup/create', ['username' => 'fresh_one', 'email' => 'fresh_one@example.com', 'password' => PASSWORD]);
+        $browser = log_in((object) ['name' => 'fresh_one']);
+        $comment = function () use ($browser, $post) {
+            return $browser->post('post/add_comment', ['post_id' => $post->id, 'content' => 'Hi'])->json()['status'];
+        };
+        $id = value("SELECT id FROM users WHERE username = 'fresh_one'");
+
+        check(strpos($browser->get('profile/feed')->body, 'confirm your email') !== false, 'the feed should show a reminder');
+        check_same('error', $comment(), 'comment before');
+        check(strpos($browser->post('profile/save_post', ['post_image' => png()])->location, 'verify') !== false, 'posting should lead to the confirm page');
+        check_same(0, count_rows('posts', "user_id = $id"), 'posts before');
+
+        $browser->post('verify/resend');
+        list($first, $second) = emailed_links('fresh_one@example.com');
+        check(strpos(browser()->get($first)->body, 'no longer works') !== false, 'the older link should be replaced');
+        check(strpos(browser()->get($second)->body, 'Email confirmed') !== false, 'the link should work without being logged in');
+
+        check_same('success', $comment(), 'comment after');
+        $browser->post('profile/save_post', ['post_image' => png()]);
+        check_same(1, count_rows('posts', "user_id = $id"), 'posts after');
+        check(strpos($browser->get('profile/feed')->body, 'confirm your email') === false, 'the reminder should be gone');
+    },
+
+    'email verification: changing the address needs a new confirmation' => function () {
+        $user = new_user();
+        $browser = log_in($user);
+        $browser->post('password/forgot', ['email' => $user->email]);
+        $browser->post('profile/update', profile_fields($user, ['email' => 'moved@example.com', 'current_password' => PASSWORD]));
+        check_same('0', value("SELECT email_verified FROM users WHERE id = $user->id"), 'verified after the change');
+        check(strpos($browser->get(emailed_links($user->email)[0])->body, 'no longer works') !== false, 'links to the old address should stop working');
+        $browser->get(emailed_links('moved@example.com')[0]);
+        check_same('1', value("SELECT email_verified FROM users WHERE id = $user->id"), 'verified after the link');
+    },
+
     // ---- Posts ----
 
     'post deletion: owner can delete, including likes, comments and image' => function () {
@@ -265,6 +369,8 @@ return [
         $bad = [
             'invalid email'  => ['email' => 'nope'],
             'used email'     => ['email' => $other->email],
+            'email without password' => ['email' => 'fresh@example.com'],
+            'email with wrong password' => ['email' => 'fresh@example.com', 'current_password' => 'wrong'],
             'long name'      => ['last_name' => str_repeat('x', 51)],
             'long biography' => ['bio' => str_repeat('x', 501)],
         ];
@@ -369,6 +475,17 @@ return [
             check(preg_match("/$pattern/i", $cookies) === 1, "cookies should match $pattern:\n$cookies");
         }
         check_same(404, live_page('test_csrf')[0], 'test page status');
+    },
+
+    'live site: sends email through the mail server' => function () {
+        $user = new_user();
+        list($status, , $body) = live_page('password/forgot', ['email' => $user->email]);
+        check_same(200, $status, 'status');
+        check(strpos($body, 'Check your email') !== false, 'the page should confirm it');
+        $sent = (string) @file_get_contents($GLOBALS['app'] . '/sent.txt');
+        check(strpos($sent, $user->email) !== false, 'the email should reach the server');
+        check(preg_match('#https://www\.example\.com/index\.php/password/reset/[0-9a-f]{64}\s#', $sent) === 1, "the link should be whole:\n$sent");
+        check_same([], emailed_links($user->email), 'emails saved as files');
     },
 
     'live site: errors show no details' => function () {

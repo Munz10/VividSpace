@@ -36,6 +36,11 @@ class Login_limiter {
         return $this->hit($this->ip_file($ip), self::MAX_PER_IP);
     }
 
+    /** Count any other action, such as sending an email. Returns seconds to wait. */
+    public function limit($action, $key, $max) {
+        return $this->hit($this->dir . "login_{$action}_" . sha1($key), $max);
+    }
+
     /** Call after a successful login. */
     public function succeeded($username, $ip) {
         $this->update($this->user_file($username, $ip), function () {

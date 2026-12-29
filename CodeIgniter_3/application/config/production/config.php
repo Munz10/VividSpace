@@ -13,3 +13,4 @@ $config['base_url']       = $live['base_url'];
 $config['cookie_secure']  = stripos($live['base_url'], 'https://') === 0;
 $config['log_threshold']  = 1; // errors only
 $config['sess_save_path'] = APPPATH . 'cache/sessions'; // not the server's shared temp folder
+$config['mail']           = isset($live['mail']) ? $live['mail'] : NULL;

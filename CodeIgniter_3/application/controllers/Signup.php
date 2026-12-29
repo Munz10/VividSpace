@@ -57,6 +57,11 @@ class Signup extends MY_Controller {
             return;
         }
 
+        $this->load->library('mailer');
+        $sent = $this->mailer->send_verification($this->User_model->get_account($user_id));
+        $this->session->set_flashdata('success', 'Your account is ready, so you can log in. '
+            . ($sent ? 'We also sent you an email to confirm your address.' : 'After that, please confirm your email address.'));
+
         echo json_encode([
             'success'      => true,
             'redirect_url' => site_url('login'),

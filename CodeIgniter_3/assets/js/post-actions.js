@@ -72,7 +72,7 @@ function addComment(postId) {
     csrfPost(VividSpace.siteUrl + 'post/add_comment', { post_id: postId, content: content }, function(response) {
         $submit.prop('disabled', false).text('Post');
         if (response.status !== 'success') {
-            $error.text('Could not post comment.');
+            $error.text(response.message || 'Could not post comment.');
             return;
         }
         $('#comments-container-' + postId).append(response.html);

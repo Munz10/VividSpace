@@ -23,6 +23,8 @@ VividSpace/
     │   │   ├── LandingPage.php                    # Public landing page
     │   │   ├── Login.php                          # Auth: login, logout, process
     │   │   ├── Signup.php                         # Registration + live username/email check
+    │   │   ├── Password.php                       # Forgot password
+    │   │   ├── Verify.php                         # Email confirmation
     │   │   ├── Profile.php                        # Own profile, feed, edit, save post,
     │   │   │                                      #   infinite-scroll endpoints, delete account
     │   │   ├── Post.php                           # Create, edit, delete, like, comment,
@@ -51,6 +53,7 @@ VividSpace/
     │   │   ├── landing_page.php                   # Public homepage
     │   │   ├── login.php                          # Login (dark auth-card layout)
     │   │   ├── signup.php                         # Registration (dark auth-card layout)
+    │   │   ├── account/                           # Forgot password and confirm email pages
     │   │   ├── profile.php                        # Own profile + post grid + infinite scroll
     │   │   ├── user_profile.php                   # Another user's profile (no follow btn for self)
     │   │   ├── edit_profile.php                   # Edit bio, name, profile pic; Delete account link
@@ -106,6 +109,8 @@ VividSpace/
 | File | Role |
 |------|------|
 | `controllers/Login.php` | Validate credentials, regenerate session ID |
+| `controllers/Password.php`, `controllers/Verify.php` | Links by email: new password, confirm address |
+| `libraries/Mailer.php` | Sends those emails, or saves them to files on your own computer |
 | `controllers/Signup.php` | Create user, live AJAX username/email checks |
 | `views/login.php` | Auth-card layout with branded dark header |
 | `views/signup.php` | Auth-card layout with branded dark header |
@@ -228,15 +233,15 @@ Intersection Observer fires
 
 | Area | Count |
 |------|-------|
-| Controllers | 10 |
-| Models | 4 |
-| Views (main) | 18 |
-| View partials | 6 |
+| Controllers | 12 |
+| Models | 5 |
+| Views (main) | 22 |
+| View partials | 8 |
 | Helpers | 2 |
 | Core extensions | 1 |
 | JS assets | 2 |
 | CSS assets | 1 |
-| DB tables | 9 |
+| DB tables | 10 |
 
 ---
 

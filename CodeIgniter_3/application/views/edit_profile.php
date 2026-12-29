@@ -51,6 +51,11 @@
                     <div id="email-error" class="text-danger"></div>
                 </div>
                 <div class="form-group">
+                    <label for="current_password">Current Password</label>
+                    <input type="password" class="form-control" name="current_password" id="current_password" autocomplete="current-password">
+                    <small class="form-text text-muted">Only needed if you change your email.</small>
+                </div>
+                <div class="form-group">
                     <label>Profile Picture</label>
                     <?php if (!empty($profile['profile_image'])): ?>
                         <img id="profile-preview" src="<?= base_url(ltrim(htmlspecialchars($profile['profile_image']), '/')); ?>"

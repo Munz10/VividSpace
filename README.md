@@ -34,10 +34,16 @@ A photography-focused social media platform built with CodeIgniter 3. Share phot
 
 ---
 
+## Emails on Your Own Computer
+
+Without mail settings, emails are not sent. They are saved as text files in `application/cache/emails/`, so open the newest one to find the link.
+
+---
+
 ## Going Live
 
 1. Copy the project without `.git`, `docs`, `tests` and `db`, and point the domain at the `CodeIgniter_3` folder. Import `db/schema.sql` into the live database.
-2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address and database login. Do this **only on the live server**: the file switches the site to production.
+2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address, database login and the email account that sends password and confirmation links. Do this **only on the live server**: the file switches the site to production.
 3. Use a database user that can only reach this database, not `root`.
 4. Turn on HTTPS and "force HTTPS" at your host. With an `https://` address, login only works over HTTPS.
 5. Let the web server write to `uploads/`, `profile_pics/`, `application/cache/` and `application/logs/`.
@@ -53,6 +59,8 @@ In production visitors never see error details; they are saved in `application/l
 - Secure registration — username/email uniqueness checked live via AJAX
 - BCrypt password hashing
 - Login / logout with server-side session management
+- Forgot password: a one-time link by email, valid for 1 hour
+- New accounts confirm their email before they can post or comment
 - Edit profile: display name, bio, profile picture (auto-resized with GD)
 - Follow / unfollow users; self-follow prevented
 - View follower / following counts on any profile
@@ -137,6 +145,8 @@ VividSpace/
     │   │   ├── LandingPage.php            # Public landing page
     │   │   ├── Login.php                  # Authentication
     │   │   ├── Signup.php                 # Registration + live validation
+    │   │   ├── Password.php               # Forgot password
+    │   │   ├── Verify.php                 # Email confirmation
     │   │   ├── Profile.php                # Own profile, feed, AJAX endpoints
     │   │   ├── Post.php                   # Post CRUD, like, comment, bookmark
     │   │   ├── Follow.php                 # Follow / unfollow
@@ -160,6 +170,7 @@ VividSpace/
     │   │   ├── landing_page.php           # Public homepage
     │   │   ├── login.php                  # Login
     │   │   ├── signup.php                 # Registration
+    │   │   ├── account/                   # Forgot password and confirm email pages
     │   │   ├── profile.php                # Own profile + post grid
     │   │   ├── user_profile.php           # Another user's profile
     │   │   ├── edit_profile.php           # Edit profile form
@@ -204,13 +215,14 @@ VividSpace/
    CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
    ```
 
-2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all nine tables.
+2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all ten tables.
 
 **Upgrading an older database?** Back it up, then import these files from `CodeIgniter_3/db/` in order:
 
 1. `utf8mb4.sql` stores emojis correctly.
 2. `tags_and_unique_rules.sql` moves hashtags into their own tables and blocks duplicate likes and emails.
 3. `mention_notifications.sql` allows notifications about @mentions.
+4. `email_verification.sql` adds email verification and password reset links. Existing accounts count as verified.
 
 ---
 
@@ -222,7 +234,7 @@ Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need t
 C:\xampp\php\php.exe tests/run.php
 ```
 
-The tests cover login, signup, posts, profile edits, hashtags, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
+The tests cover login, signup, password reset, email verification, posts, profile edits, hashtags, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
 
 ---
 
@@ -233,6 +245,8 @@ The tests cover login, signup, posts, profile edits, hashtags, account deletion 
 | Landing page | `/` |
 | Login | `/login` |
 | Sign up | `/signup` |
+| Forgot password | `/password/forgot` |
+| Confirm email | `/verify` |
 | My profile | `/profile` |
 | My feed | `/profile/feed` |
 | Create post | `/profile/create_post` |

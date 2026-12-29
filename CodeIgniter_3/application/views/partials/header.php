@@ -53,3 +53,6 @@ $notif_unread_count = isset($notif_unread_count) ? (int) $notif_unread_count : 0
         </a>
     </div>
 </div>
+<?php if (!empty($email_unverified)): ?>
+    <div class="alert alert-warning">Please confirm your email address to post and comment. <a href="<?= site_url('verify'); ?>">Confirm it</a></div>
+<?php endif; ?>

@@ -19,6 +19,9 @@
         <img src="<?= base_url('Images/vividSpace_Intro.png'); ?>" alt="VividSpace" class="auth-logo">
     </div>
     <div class="auth-form-body">
+        <?php if ($this->session->flashdata('success')): ?>
+            <div class="alert alert-success"><?= esc($this->session->flashdata('success')); ?></div>
+        <?php endif; ?>
         <div class="alert alert-danger" id="error-msg" style="display:none;"></div>
         <form id="login-form">
             <div class="form-group">
@@ -30,6 +33,7 @@
                 <input type="password" name="password" class="form-control" id="password" placeholder="Enter your password" required>
             </div>
             <button type="submit" class="btn btn-primary">Login</button>
+            <p class="chnage-link"><a href="<?= site_url('password/forgot'); ?>">Forgot your password?</a></p>
             <p class="chnage-link">Don't have an account? <a href="<?= site_url('signup'); ?>">Sign Up</a> here</p>
         </form>
     </div>

@@ -139,9 +139,12 @@ file_put_contents("$config/database.php", '<?php' . "\n"
 
 // A second server runs the same copy as a live site.
 $live_address = '127.0.0.1:' . free_port();
+$mail_port = free_port();
+$programs[] = start_program([PHP_BINARY, __DIR__ . '/smtp.php', $mail_port, "$app/sent.txt"], "$app/smtp.log", $app);
 file_put_contents("$app/application/config/production/live.php", '<?php return ' . var_export([
     'base_url' => 'https://www.example.com/', 'db_host' => "127.0.0.1:$dbport", 'db_name' => 'vividspace_test',
     'db_user' => 'root', 'db_password' => '',
+    'mail' => ['from' => 'hello@example.com', 'host' => '127.0.0.1', 'port' => $mail_port, 'encryption' => '', 'user' => '', 'password' => ''],
 ], true) . ';');
 
 foreach (['development' => $address, 'production' => $live_address] as $environment => $listen) {
@@ -162,9 +165,11 @@ function browser() {
 }
 
 /** Load a page from the live copy as if over HTTPS. Returns [status, headers, body]. */
-function live_page($path) {
+function live_page($path, array $post = null) {
     $context = stream_context_create(['http' => [
-        'header' => 'X-Forwarded-Proto: https', 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 15,
+        'method' => $post ? 'POST' : 'GET',
+        'header' => "X-Forwarded-Proto: https\r\nContent-Type: application/x-www-form-urlencoded\r\nCookie: csrf_cookie_name=" . str_repeat('a', 32),
+        'content' => $post ? http_build_query($post + ['csrf_test_name' => str_repeat('a', 32)]) : '', 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 15,
     ]]);
     $body = file_get_contents("http://{$GLOBALS['live_address']}/index.php/$path", false, $context);
     return [(int) substr($http_response_header[0], 9, 3), $http_response_header, $body];
@@ -193,7 +198,7 @@ function new_user() {
     static $n = 0, $hash = null;
     $hash = $hash ?: password_hash(PASSWORD, PASSWORD_DEFAULT);
     $name = 'user_' . ++$n;
-    $id = insert('users', ['username' => $name, 'email' => "$name@example.com", 'password_hash' => $hash]);
+    $id = insert('users', ['username' => $name, 'email' => "$name@example.com", 'password_hash' => $hash, 'email_verified' => 1]);
     return (object) ['id' => $id, 'name' => $name, 'email' => "$name@example.com"];
 }
 
@@ -209,6 +214,18 @@ function new_post($user, $caption = 'A photo') {
     file_put_contents($GLOBALS['app'] . "/$image", 'image');
     $id = insert('posts', ['user_id' => $user->id, 'caption' => $caption, 'image_path' => $image, 'hashtags' => '#sunset']);
     return (object) ['id' => $id, 'image' => $image];
+}
+
+/** Page paths of the links emailed to an address, oldest first. */
+function emailed_links($email) {
+    $links = [];
+    foreach (glob($GLOBALS['app'] . '/application/cache/emails/*.txt') as $file) {
+        $text = file_get_contents($file);
+        if (strpos($text, "To: $email\n") === 0 && preg_match('#index\.php/(\S+)#', $text, $found)) {
+            $links[] = $found[1];
+        }
+    }
+    return $links;
 }
 
 function file_there($path) {
