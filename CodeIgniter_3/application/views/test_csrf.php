@@ -190,7 +190,7 @@ fetch(url, {
 </div>
 
 <!-- Include CSRF AJAX Helper -->
-<script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
+<script src="<?= asset_url('js/csrf-ajax.js'); ?>"></script>
 
 <script>
 // Display current CSRF token

@@ -5,30 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Saved Posts - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container { padding: 1rem; }
-        .post-card { cursor: pointer; }
-        .post-card img { width: 100%; height: 240px; object-fit: cover; border-radius: 6px 6px 0 0; }
-        .modal-post-wrap { max-height: 85vh; overflow-y: auto; }
-        .ajax-error { color: #c82333; font-size: 0.85rem; margin-top: 4px; }
-        .icon-btn { cursor: pointer; font-size: 1.4rem; user-select: none; display: inline-flex; align-items: center; gap: 6px; color: #555; }
-        .icon-btn.loading { pointer-events: none; opacity: 0.5; }
-        .icon-btn .count { font-size: 0.9rem; color: #555; }
-        .heart { color: #ccc; }
-        .heart.liked { color: #e0245e; }
-        .bm-icon { color: #ccc; }
-        .icon-btn.saved .bm-icon { color: #f5a623; }
-        .comment-item { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.88rem; }
-        .interaction-bar { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
-        .hashtag-link { color: #3897f0; margin-right: 4px; }
     </style>
 </head>
 <body>
-<div class="container">
+<div class="container app-container">
     <?php $this->load->view('partials/header'); ?>
 
-    <h4 class="mt-3"><i class="bi bi-bookmark-fill"></i> Saved Posts</h4>
+    <h1><i class="bi bi-bookmark-fill"></i> Saved Posts</h1>
 
     <?php if (empty($posts)): ?>
         <div class="text-center py-5">
@@ -39,7 +24,7 @@
         <div class="row mt-3">
             <?php foreach ($posts as $post): ?>
                 <div class="col-md-4 mb-3">
-                    <div class="card post-card" onclick="openPostModal(<?= (int) $post['id']; ?>)">
+                    <div class="card post-card" role="button" tabindex="0" onclick="openPostModal(<?= (int) $post['id']; ?>)">
                         <img src="<?= base_url(ltrim($post['image_path'], '/')); ?>" alt="Post" loading="lazy">
                         <div class="card-body p-2">
                             <p class="mb-0 text-muted" style="font-size:0.82rem;">
@@ -47,7 +32,7 @@
                             </p>
                             <p class="mb-1" style="font-size:0.88rem;"><?= htmlspecialchars($post['caption']); ?></p>
                             <div class="card-meta">
-                                <span><i class="bi bi-heart-fill" style="color:#e0245e;font-size:.9rem;"></i> <?= (int) $post['likes_count']; ?></span>
+                                <span><i class="bi bi-heart-fill heart"></i> <?= (int) $post['likes_count']; ?></span>
                                 <span><i class="bi bi-chat"></i> <?= (int) $post['comments_count']; ?></span>
                             </div>
                         </div>

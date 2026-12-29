@@ -5,17 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Post - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container { padding: 1rem; }
-        .form-container {
-            max-width: 600px;
-            margin: auto;
-            padding: 2rem;
-            background-color: #fff;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.1);
-        }
         .post-preview {
             width: 100%;
             max-height: 400px;
@@ -23,16 +14,13 @@
             border-radius: 0.5rem;
             margin-bottom: 1.5rem;
         }
-        @media (max-width: 575.98px) {
-            .form-container { padding: 1rem; }
-        }
     </style>
 </head>
 <body>
-<div class="container">
+<div class="container app-container">
     <?php $this->load->view('partials/header'); ?>
-    <div class="form-container my-4">
-        <h4>Edit Post</h4>
+    <div class="form-container">
+        <h1>Edit post</h1>
 
         <img src="<?= base_url(ltrim($post['image_path'], '/')); ?>" alt="Post image" class="post-preview">
 
@@ -52,7 +40,7 @@
             </div>
             <div class="d-flex" style="gap:10px;">
                 <button type="submit" class="btn btn-primary">Save</button>
-                <a href="<?= site_url('post/detail/' . (int) $post['id']); ?>" class="btn btn-secondary">Cancel</a>
+                <a href="<?= site_url('post/detail/' . (int) $post['id']); ?>" class="btn btn-outline-secondary">Cancel</a>
             </div>
         </form>
     </div>

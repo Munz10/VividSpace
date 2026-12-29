@@ -18,9 +18,8 @@ class Search extends MY_Controller {
         }
     }
     public function index() {
-        // Optional: Load a search form view
-        $this->load->view('search_form');
-      }
+        redirect('profile/feed'); // the search box is in the header there
+    }
 
     public function result() {
         $query = $this->input->get('query', TRUE);

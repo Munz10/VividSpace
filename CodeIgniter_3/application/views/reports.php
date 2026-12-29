@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reports - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
 </head>
 <body>
 <div class="container app-container">
     <?php $this->load->view('partials/header'); ?>
 
-    <h4 class="mt-3">Reports to review</h4>
+    <h1>Reports to review</h1>
     <?php $this->load->view('partials/messages'); ?>
     <?php if (!$items): ?>
         <p class="text-muted">Nothing to review.</p>
@@ -28,7 +28,7 @@
             <?php endif; ?>
             <ul class="mb-3">
                 <?php foreach ($item['reports'] as $report): ?>
-                    <li><?= Report_model::REASONS[$report['reason']]; ?> <span class="text-muted">(@<?= esc($report['reporter']); ?>, <?= esc($report['created_at']); ?>)</span>
+                    <li><?= Report_model::REASONS[$report['reason']]; ?> <span class="text-muted">(@<?= esc($report['reporter']); ?>, <?= short_date($report['created_at']); ?>)</span>
                         <?php if ($report['details']): ?><br><?= esc($report['details']); ?><?php endif; ?></li>
                 <?php endforeach; ?>
             </ul>
@@ -36,7 +36,7 @@
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                 <input type="hidden" name="type" value="<?= $item['type']; ?>">
                 <input type="hidden" name="id" value="<?= (int) $item['item_id']; ?>">
-                <button type="submit" name="decision" value="keep" class="btn btn-secondary btn-sm">Keep it</button>
+                <button type="submit" name="decision" value="keep" class="btn btn-outline-secondary btn-sm">Keep it</button>
                 <button type="submit" name="decision" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('Delete this <?= $item['type']; ?>? This cannot be undone.');">Delete the <?= $item['type']; ?></button>
             </form>
             <?php if (!$item['is_admin'] && !$item['is_suspended']): ?>

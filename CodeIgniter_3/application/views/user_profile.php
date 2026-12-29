@@ -5,24 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($user_profile['username']); ?>'s Profile - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        html, body { height: 100%; }
-        .container {
-            background: #fff;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-            padding: 1rem;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        .profile-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 1rem;
-        }
+        .profile-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 1rem 0; }
         .profile-info { text-align: center; }
         .follow-info { text-align: center; }
         .post {
@@ -38,55 +23,35 @@
             border-bottom: 1px solid #ddd;
         }
         .post-body { padding: 10px; }
-        .follow-btn-wrapper {
-            text-align: right;
-            margin-top: 1rem;
-            margin-bottom: 1rem;
-        }
-        .follow-btn {
-            margin-right: 1rem;
-            margin-top: 1rem;
-        }
-        .profile-header form { margin-top: 1rem; }
-        .follow-btn.follow {
-            background-color: #5bc0de;
-            color: white;
-        }
-        .follow-btn.unfollow {
-            background-color: #c82333;
-            color: white;
-        }
-        .spacer { flex-grow: 1; }
+        .follow-btn { min-width: 84px; }
         hr {
             margin: 2rem;
             border: none;
             border-top: 2px solid #ddd;
         }
         @media (max-width: 575.98px) {
-            .profile-header { flex-wrap: wrap; justify-content: center; }
-            .spacer { display: none; }
+            .profile-actions { justify-content: center; }
             .post img { height: 300px; }
             hr { margin: 1rem 0; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container app-container">
         <?php $this->load->view('partials/header'); ?>
         <?php $is_own_profile = ($this->session->userdata('user_id') == $user_profile['id']); ?>
         <?php if (!$is_own_profile): ?>
-        <div class="profile-header">
-            <div class="spacer"></div>
-            <button class="btn follow-btn <?= $is_following ? 'unfollow' : 'follow'; ?>" data-following-id="<?= $user_profile['id']; ?>"
+        <div class="profile-actions">
+            <button class="btn btn-sm follow-btn <?= $is_following ? 'btn-outline-secondary' : 'btn-primary'; ?>" data-following="<?= $is_following ? 1 : 0; ?>" data-following-id="<?= $user_profile['id']; ?>"
                     onclick="toggleFollow(this);">
                 <?= $is_following ? 'Unfollow' : 'Follow'; ?>
             </button>
-            <small id="follow-error" class="text-danger ml-2"></small>
             <?php $this->load->view('partials/block_form', ['user' => $user_profile, 'is_blocked' => false]); ?>
             <?php if ($can_suspend): ?>
                 <?php $this->load->view('partials/suspend_form', ['user' => $user_profile, 'is_suspended' => false]); ?>
             <?php endif; ?>
         </div>
+        <p id="follow-error" class="text-danger text-center mb-0"></p>
         <?php endif; ?>
         <div class="profile-info">
             <?php if (!empty($user_profile['profile_image'])): ?>
@@ -94,7 +59,7 @@
             <?php else: ?>
                 <img src="<?= base_url('Images/default_profile_pic.png'); ?>" alt="Profile Picture" class="profile-pic">
             <?php endif; ?>
-            <p>@<?= htmlspecialchars($user_profile['username']); ?></p>
+            <h1 class="profile-name">@<?= htmlspecialchars($user_profile['username']); ?></h1>
             <?php if (!empty($user_profile['first_name']) || !empty($user_profile['last_name'])): ?>
                 <p><?= htmlspecialchars($user_profile['first_name'] . ' ' . $user_profile['last_name']); ?></p>
             <?php endif; ?>
@@ -109,7 +74,7 @@
         <hr>
         <?php if (empty($posts)): ?>
             <div class="text-center">
-                <h1>No posts yet.</h1>
+                <p class="text-muted">No posts yet.</p>
             </div>
         <?php else: ?>
             <div class="row">
@@ -143,7 +108,7 @@
     </div>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
+    <script src="<?= asset_url('js/csrf-ajax.js'); ?>"></script>
 
     <script>
         var followUrl   = '<?= site_url('follow/do_follow'); ?>';
@@ -156,7 +121,7 @@
             $('#follow-error').text('');
 
             var followingId = button.data('following-id');
-            var isFollowing = button.hasClass('unfollow');
+            var isFollowing = button.data('following') == 1;
 
             csrfPost(
                 isFollowing ? unfollowUrl : followUrl,
@@ -167,11 +132,10 @@
                         $('#follow-error').text('Action failed. Please try again.');
                         return;
                     }
-                    if (isFollowing) {
-                        button.removeClass('unfollow').addClass('follow').text('Follow');
-                    } else {
-                        button.removeClass('follow').addClass('unfollow').text('Unfollow');
-                    }
+                    button.data('following', isFollowing ? 0 : 1)
+                        .toggleClass('btn-primary', isFollowing)
+                        .toggleClass('btn-outline-secondary', !isFollowing)
+                        .text(isFollowing ? 'Follow' : 'Unfollow');
                     if (typeof response.followers_count !== 'undefined') {
                         $('#followers-count').text(response.followers_count);
                     }

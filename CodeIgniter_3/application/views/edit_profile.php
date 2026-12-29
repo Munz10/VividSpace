@@ -5,49 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Profile - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container { padding: 1rem; }
-        .form-container {
-            max-width: 600px;
-            margin: auto;
-            padding: 2rem;
-            background-color: #fff;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.1);
-        }
         .form-group { margin-bottom: 15px; }
-        .button-container {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 20px;
-        }
-        .updatebtn {
-            background-color: #003789;
-            color: #fff;
-        }
-        @media (max-width: 575.98px) {
-            .form-container { padding: 1rem; }
-        }
+        .button-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="container app-container">
         <?php $this->load->view('partials/header'); ?>
         <div class="form-container">
+            <h1>Edit profile</h1>
             <form action="<?= site_url('profile/update'); ?>" method="post" enctype="multipart/form-data" novalidate>
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                 <div class="form-group">
                     <label for="first_name">First Name</label>
-                    <input type="text" class="form-control" name="first_name" value="<?= esc($profile['first_name'] ?? ''); ?>" maxlength="50">
+                    <input type="text" class="form-control" name="first_name" id="first_name" value="<?= esc($profile['first_name'] ?? ''); ?>" maxlength="50">
                 </div>
                 <div class="form-group">
                     <label for="last_name">Last Name</label>
-                    <input type="text" class="form-control" name="last_name" value="<?= esc($profile['last_name'] ?? ''); ?>" maxlength="50">
+                    <input type="text" class="form-control" name="last_name" id="last_name" value="<?= esc($profile['last_name'] ?? ''); ?>" maxlength="50">
                 </div>
                 <div class="form-group">
                     <label for="bio">Bio</label>
-                    <textarea class="form-control" name="bio" maxlength="500"><?= esc($profile['bio'] ?? ''); ?></textarea>
+                    <textarea class="form-control" name="bio" id="bio" maxlength="500"><?= esc($profile['bio'] ?? ''); ?></textarea>
                 </div>
                 <div class="form-group">
                     <label for="email">Email</label>
@@ -60,7 +41,7 @@
                     <small class="form-text text-muted">Only needed if you change your email.</small>
                 </div>
                 <div class="form-group">
-                    <label>Profile Picture</label>
+                    <label for="profile_image">Profile Picture</label>
                     <?php if (!empty($profile['profile_image'])): ?>
                         <img id="profile-preview" src="<?= base_url(ltrim(htmlspecialchars($profile['profile_image']), '/')); ?>"
                              alt="Profile picture" class="profile-pic d-block mb-2">
@@ -76,9 +57,9 @@
                     <div id="photo-error" class="text-danger"></div>
                 </div>
                 <div class="button-container">
-                    <button type="submit" class="btn updatebtn">Update Profile</button>
-                    <a href="<?= site_url('profile'); ?>" class="btn btn-secondary">Cancel</a>
-                    <a href="<?= site_url('profile/reset_password'); ?>" class="btn btn-link">Reset Password</a>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <a href="<?= site_url('profile'); ?>" class="btn btn-outline-secondary">Cancel</a>
+                    <a href="<?= site_url('profile/reset_password'); ?>" class="btn btn-outline-secondary ml-auto">Change password</a>
                 </div>
                 <?php if($this->session->flashdata('success')): ?>
                     <div class="alert alert-success mt-3">
@@ -106,7 +87,7 @@
         </div>
     </div>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="<?= base_url('assets/js/photo-picker.js'); ?>"></script>
+    <script src="<?= asset_url('js/photo-picker.js'); ?>"></script>
     <script>
         $(document).ready(function() {
             $('#email').on('keyup', function() {

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Report - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
 </head>
 <body>
 <div class="container app-container">
@@ -14,13 +14,13 @@
 
     <div class="mx-auto mt-3 w-100" style="max-width:480px;">
         <?php if (!empty($sent)): ?>
-            <h4>Thank you</h4>
+            <h1>Thank you</h1>
             <p>Your report was sent. We will not tell @<?= esc($author['username']); ?> who sent it.</p>
             <p>You can also block @<?= esc($author['username']); ?>, so that you do not see each other.</p>
             <a href="<?= site_url('profile/feed'); ?>" class="btn btn-primary btn-sm">Back to feed</a>
             <?php $this->load->view('partials/block_form', ['user' => $author, 'is_blocked' => false]); ?>
         <?php else: ?>
-            <h4>Report this <?= $type; ?></h4>
+            <h1>Report this <?= $type; ?></h1>
             <?php if ($type === 'post'): ?>
                 <img src="<?= esc_url(base_url(ltrim($item['image_path'], '/'))); ?>" alt="Reported post" class="img-fluid mb-2" style="max-height:200px;">
             <?php endif; ?>
@@ -42,7 +42,7 @@
                     <textarea class="form-control" name="details" id="details" maxlength="500"><?= esc($details ?? ''); ?></textarea>
                 </div>
                 <button type="submit" class="btn btn-danger">Send report</button>
-                <a href="<?= site_url('post/detail/' . (int) ($type === 'post' ? $item['id'] : $item['post_id'])); ?>" class="btn btn-secondary">Cancel</a>
+                <a href="<?= site_url('post/detail/' . (int) ($type === 'post' ? $item['id'] : $item['post_id'])); ?>" class="btn btn-outline-secondary">Cancel</a>
             </form>
         <?php endif; ?>
     </div>

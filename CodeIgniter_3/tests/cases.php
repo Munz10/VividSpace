@@ -718,6 +718,17 @@ return [
         check($pages > 20, "only $pages pages found");
     },
 
+    'public pages: visitors are offered log in and sign up' => function () {
+        $post = new_post(new_user());
+        $page = browser()->get("post/detail/$post->id")->body;
+        check(strpos($page, '>Log in</a>') !== false && strpos($page, '>Sign up</a>') !== false, 'log in and sign up buttons');
+        check(strpos($page, 'title="Notifications"') === false, 'visitors have no notifications');
+        check(strpos($page, '"loggedIn":false') !== false, 'the scripts should know nobody is logged in');
+        $page = log_in(new_user())->get("post/detail/$post->id")->body;
+        check(strpos($page, '>Log in</a>') === false, 'no log in button when logged in');
+        check(strpos($page, '"loggedIn":true') !== false, 'the scripts should know someone is logged in');
+    },
+
     'public pages: open without errors when logged out' => function () {
         $post = new_post(new_user());
         $browser = browser();

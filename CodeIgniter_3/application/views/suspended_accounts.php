@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Suspended accounts - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
 </head>
 <body>
 <div class="container app-container">
     <?php $this->load->view('partials/header'); ?>
 
-    <h4 class="mt-3">Suspended accounts</h4>
+    <h1>Suspended accounts</h1>
     <?php $this->load->view('partials/messages'); ?>
     <?php if (!$users): ?>
         <p class="text-muted">Nobody is suspended. To suspend someone, open their profile or a report about them.</p>

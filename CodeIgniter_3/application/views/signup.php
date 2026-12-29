@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Signup - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
         .form-group label { font-weight: bold; color: #555555; }
-        .btn-dark { border-radius: 8px; width: 70%; display: block; margin: 20px auto 0; }
         .mt-3 { text-align: center; }
         .required::after { content: '*'; color: red; margin-left: 5px; }
         #errormsg { color: #ff0000; border-radius: 5px; margin-bottom: 15px; }
@@ -23,6 +22,7 @@
         <img src="<?= base_url('Images/vividSpace_Intro.png'); ?>" alt="VividSpace" class="auth-logo">
     </div>
     <div class="auth-form-body">
+        <h1 class="h4">Sign up</h1>
         <form method="post" id="signupForm" name="signupform">
             <div class="errormsg" id="errormsg"></div>
             <div class="form-group">
@@ -48,13 +48,13 @@
                 <input type="password" class="form-control" name="password" id="password" placeholder="Password" onkeyup="checkinputs();" required>
                 <div class="field-hint">At least 8 characters.</div>
             </div>
-            <button type="submit" id="createUser" class="btn btn-dark" disabled="disabled">Sign Up</button>
-            <p class="mt-3" style="padding-top:12px;">Have an account? <a href="<?= site_url('login'); ?>">Login</a></p>
+            <button type="submit" id="createUser" class="btn btn-primary btn-block" disabled="disabled">Sign up</button>
+            <p class="mt-3" style="padding-top:12px;">Have an account? <a href="<?= site_url('login'); ?>">Log in</a></p>
         </form>
     </div>
 </div>
 
-<script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
+<script src="<?= asset_url('js/csrf-ajax.js'); ?>"></script>
 <script>
     function setError(msg) {
         document.getElementById("errormsg").textContent = msg;

@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Notifications - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container { padding: 1rem; }
-        .notif-list { max-width: 640px; margin: 1.5rem auto 0; }
+        .notif-list { max-width: 640px; margin: 0 auto; }
         .notif-item {
             display: flex;
             align-items: center;
@@ -25,11 +24,11 @@
     </style>
 </head>
 <body>
-<div class="container">
+<div class="container app-container">
     <?php $this->load->view('partials/header'); ?>
 
     <div class="notif-list">
-        <h5 class="mb-3">Notifications</h5>
+        <h1>Notifications</h1>
 
         <?php if (empty($notifications)): ?>
             <div class="notif-empty">No notifications yet.</div>

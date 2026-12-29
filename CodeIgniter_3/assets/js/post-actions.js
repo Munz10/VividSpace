@@ -3,7 +3,26 @@
  * Load it with the partials/post_scripts view, which also sets VividSpace.
  */
 
+// Liking, saving and commenting need an account, so send visitors to log in.
+function needsLogin() {
+    if (VividSpace.loggedIn) return false;
+    window.location.href = VividSpace.siteUrl + 'login';
+    return true;
+}
+
+// Post cards work with the keyboard too.
+document.addEventListener('keydown', function(event) {
+    if (event.target.getAttribute('role') === 'button' && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.target.click();
+    }
+});
+
 function openPostModal(postId) {
+    if (!VividSpace.loggedIn) {
+        window.location.href = VividSpace.siteUrl + 'post/detail/' + postId;
+        return;
+    }
     var $body = $('#modal-post-body');
     $body.html('<div class="text-center py-4">Loading…</div>');
     $('#post-modal').modal('show');
@@ -20,6 +39,7 @@ function openPostModal(postId) {
 }
 
 function toggleLike(postId) {
+    if (needsLogin()) return;
     var $button = $('#like-btn-' + postId);
     var $error = $('#like-error-' + postId);
     if ($button.hasClass('loading')) return;
@@ -41,6 +61,7 @@ function toggleLike(postId) {
 }
 
 function toggleBookmark(postId) {
+    if (needsLogin()) return;
     var $button = $('#bm-btn-' + postId);
     var $error = $('#like-error-' + postId); // the message line under the buttons
     if ($button.hasClass('loading')) return;
@@ -61,6 +82,7 @@ function toggleBookmark(postId) {
 }
 
 function addComment(postId) {
+    if (needsLogin()) return;
     var $input = $('#comment-content-' + postId);
     var $submit = $('#comment-submit-' + postId);
     var $error = $('#comment-error-' + postId);

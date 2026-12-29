@@ -81,11 +81,11 @@ VividSpace/
     │   │   ├── suspended_accounts.php             # Everyone who is suspended (admins)
     │   │   ├── suspended_profile.php              # Profile of a suspended person (admins)
     │   │   ├── reset_password.php                 # Password reset form
-    │   │   ├── search_form.php                    # Standalone search form (minimal)
     │   │   ├── test_csrf.php                      # Dev: CSRF test UI
     │   │   └── test_xss.php                       # Dev: XSS test UI
     │   │
     │   └── helpers/
+    │       ├── display_helper.php                    # asset_url(), short_date()
     │       └── xss_helper.php                     # esc(), sanitize_input(), linkify_mentions()
     │
     ├── assets/

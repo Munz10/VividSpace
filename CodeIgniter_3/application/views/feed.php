@@ -5,15 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Feed - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container {
-            background: #fff;
-            border-radius: 0.5rem;
-            box-shadow: 0 0.125rem 0.25rem rgba(0,0,0,0.1);
-            padding: 1rem;
-            min-height: 100vh;
-        }
         .suggested-profile-icon {
             width: 64px; height: 64px;
             border-radius: 50%;
@@ -24,48 +17,20 @@
         .card-img-top { width: 100%; height: 280px; object-fit: cover; border-radius: 10px 10px 0 0; }
         #feed-sentinel { height: 1px; }
         #feed-loading { text-align: center; padding: 1rem; display: none; }
-        .modal-post-wrap { max-height: 85vh; overflow-y: auto; }
-        .ajax-error { color: #c82333; font-size: 0.85rem; margin-top: 4px; }
-        .icon-btn { cursor: pointer; font-size: 1.4rem; user-select: none; display: inline-flex; align-items: center; gap: 6px; color: #555; transition: transform .1s ease, opacity .15s; }
-        .icon-btn:hover { transform: scale(1.1); }
-        .icon-btn.loading { pointer-events: none; opacity: 0.5; }
-        .icon-btn .count { font-size: 0.9rem; color: #555; }
-        .heart { color: #ccc; }
-        .heart.liked { color: #e0245e; }
-        .bm-icon { color: #ccc; }
-        .icon-btn.saved .bm-icon { color: #f5a623; }
-        .comment-item { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.88rem; }
-        .interaction-bar { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
-        .hashtags { font-size: 0.88rem; }
-        .hashtag-link { color: #3897f0; margin-right: 4px; }
-        .list-group-item { border: solid; border-radius: 10px; background: #f8f9fa; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 50%; }
+        .list-group-item { border: 1px solid #ddd; border-radius: 10px; background: #f8f9fa; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 50%; }
     </style>
 </head>
 <body>
-<div class="container">
+<div class="container app-container">
     <?php $this->load->view('partials/header', ['show_search' => true, 'show_create' => true]); ?>
 
+    <h1 class="sr-only">Feed</h1>
     <div class="row mt-4" id="feed-posts">
     <?php if (!empty($posts)): ?>
-        <?php foreach ($posts as $post): ?>
-            <div class="col-md-4 mb-3 feed-card-col" data-post-id="<?= (int) $post['id']; ?>">
-                <div class="card" onclick="openPostModal(<?= (int) $post['id']; ?>)">
-                    <img src="<?= base_url(ltrim($post['image_path'], '/')); ?>"
-                         class="card-img-top" alt="Post Image" loading="lazy">
-                    <div class="card-body">
-                        <h6 class="card-title mb-1"><?= htmlspecialchars($post['caption']); ?></h6>
-                        <p class="card-text mb-1"><small class="text-muted">by <?= htmlspecialchars($post['author_username']); ?></small></p>
-                        <div class="card-meta">
-                            <span><i class="bi bi-heart-fill" style="color:#e0245e;font-size:.9rem;"></i> <?= (int) $post['likes_count']; ?></span>
-                            <span><i class="bi bi-chat"></i> <?= (int) $post['comments_count']; ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        <?php endforeach; ?>
+        <?php $this->load->view('partials/feed_cards'); ?>
     <?php else: ?>
         <div class="col-12 mb-3">
-            <h4 class="text-center mb-4">Suggested Users to Follow</h4>
+            <h2 class="h4 text-center mb-4">Suggested Users to Follow</h2>
             <div class="d-flex flex-wrap justify-content-center">
                 <?php foreach ($suggested_users as $user): ?>
                     <a href="<?= site_url('profile/view/' . $user['username']); ?>" class="list-group-item list-group-item-action m-2">

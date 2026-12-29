@@ -6,11 +6,10 @@
     <title>Login - VividSpace</title>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
         label { font-weight: bold; color: #555; }
-        .btn-primary { border-radius: 8px; width: 70%; display: block; margin: 20px auto 0; }
-        .chnage-link { text-align: center; padding: 15px 0 0; }
+        .change-link { text-align: center; padding: 15px 0 0; }
     </style>
 </head>
 <body class="auth-page">
@@ -23,6 +22,7 @@
         <?php if ($this->session->flashdata('success')): ?>
             <div class="alert alert-success"><?= esc($this->session->flashdata('success')); ?></div>
         <?php endif; ?>
+        <h1 class="h4">Log in</h1>
         <div class="alert alert-danger" id="error-msg" style="display:none;"></div>
         <form id="login-form">
             <div class="form-group">
@@ -33,14 +33,14 @@
                 <label for="password">Password</label>
                 <input type="password" name="password" class="form-control" id="password" placeholder="Enter your password" required>
             </div>
-            <button type="submit" class="btn btn-primary">Login</button>
-            <p class="chnage-link"><a href="<?= site_url('password/forgot'); ?>">Forgot your password?</a></p>
-            <p class="chnage-link">Don't have an account? <a href="<?= site_url('signup'); ?>">Sign Up</a> here</p>
+            <button type="submit" class="btn btn-primary btn-block">Log in</button>
+            <p class="change-link"><a href="<?= site_url('password/forgot'); ?>">Forgot your password?</a></p>
+            <p class="change-link">Don't have an account? <a href="<?= site_url('signup'); ?>">Sign up</a></p>
         </form>
     </div>
 </div>
 
-<script src="<?= base_url('assets/js/csrf-ajax.js'); ?>"></script>
+<script src="<?= asset_url('js/csrf-ajax.js'); ?>"></script>
 <script>
 $(document).ready(function() {
     $('#login-form').on('submit', function(e) {

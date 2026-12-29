@@ -24,19 +24,19 @@ $post_id = (int) $post['id'];
                 <?php endforeach; ?>
             </p>
         <?php endif; ?>
-        <small class="text-muted"><?= esc($post['created_at']); ?></small>
+        <small class="text-muted"><?= short_date($post['created_at']); ?></small>
 
         <div class="interaction-bar mt-2">
-            <span id="like-btn-<?= $post_id; ?>" class="icon-btn <?= !empty($is_liked) ? 'liked' : ''; ?>" onclick="toggleLike(<?= $post_id; ?>);" title="Like">
+            <button type="button" id="like-btn-<?= $post_id; ?>" class="icon-btn <?= !empty($is_liked) ? 'liked' : ''; ?>" onclick="toggleLike(<?= $post_id; ?>);" title="Like">
                 <i class="bi bi-heart heart-empty"></i>
                 <i class="bi bi-heart-fill heart-filled"></i>
                 <span class="count" id="like-count-<?= $post_id; ?>"><?= (int) $post['likes_count']; ?></span>
-            </span>
-            <span id="bm-btn-<?= $post_id; ?>" class="icon-btn <?= !empty($is_saved) ? 'saved' : ''; ?>"
+            </button>
+            <button type="button" id="bm-btn-<?= $post_id; ?>" class="icon-btn <?= !empty($is_saved) ? 'saved' : ''; ?>"
                   onclick="toggleBookmark(<?= $post_id; ?>);" title="Save">
                 <i class="bi bi-bookmark bm-empty"></i>
                 <i class="bi bi-bookmark-fill bm-filled"></i>
-            </span>
+            </button>
             <?php if ($this->session->userdata('user_id') == $post['user_id']): ?>
                 <a href="<?= site_url('post/edit/' . $post_id); ?>" class="btn btn-outline-secondary btn-sm">Edit</a>
                 <form method="post" action="<?= site_url('profile/delete_post/' . $post_id); ?>"
@@ -61,7 +61,7 @@ $post_id = (int) $post['id'];
             <form onsubmit="event.preventDefault(); addComment(<?= $post_id; ?>);">
                 <div class="input-group">
                     <input type="text" id="comment-content-<?= $post_id; ?>"
-                           class="form-control form-control-sm" placeholder="Write a comment…">
+                           class="form-control form-control-sm" placeholder="Write a comment…" aria-label="Write a comment">
                     <div class="input-group-append">
                         <button type="submit" id="comment-submit-<?= $post_id; ?>"
                                 class="btn btn-primary btn-sm">Post</button>

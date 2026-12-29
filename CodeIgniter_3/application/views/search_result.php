@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Search Results - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
+    <link rel="stylesheet" href="<?= asset_url('css/app.css'); ?>">
     <style>
-        .container { padding: 1rem; }
-        .search-results { max-width: 700px; margin: 30px auto 0; }
+        .search-results { max-width: 700px; margin: 1rem auto 0; }
         .user-result {
             display: flex;
             align-items: center;
@@ -33,14 +32,14 @@
     </style>
 </head>
 <body>
-<div class="container">
+<div class="container app-container">
     <?php $this->load->view('partials/header', ['show_search' => true]); ?>
 
     <div class="search-results">
-        <h4>Results for "<?= htmlspecialchars($query); ?>"</h4>
+        <h1>Results for "<?= htmlspecialchars($query); ?>"</h1>
 
         <!-- User results -->
-        <h6 class="mt-4 text-muted text-uppercase" style="font-size:0.8rem;letter-spacing:1px;">People</h6>
+        <h2 class="h6 mt-4 text-muted text-uppercase" style="font-size:0.8rem;letter-spacing:1px;">People</h2>
         <?php if (empty($users)): ?>
             <p class="text-muted">No users found.</p>
         <?php else: ?>
@@ -54,7 +53,7 @@
         <?php endif; ?>
 
         <!-- Post results -->
-        <h6 class="mt-4 text-muted text-uppercase" style="font-size:0.8rem;letter-spacing:1px;">Posts</h6>
+        <h2 class="h6 mt-4 text-muted text-uppercase" style="font-size:0.8rem;letter-spacing:1px;">Posts</h2>
         <?php if (empty($posts)): ?>
             <p class="text-muted">No posts found.</p>
         <?php else: ?>
@@ -66,7 +65,7 @@
                             <div class="card-body p-2">
                                 <p class="mb-1" style="font-size:0.88rem;"><?= htmlspecialchars($post['caption']); ?></p>
                                 <div class="card-meta">
-                                    <span><i class="bi bi-heart-fill" style="color:#e0245e;font-size:.9rem;"></i> <?= (int) $post['likes_count']; ?></span>
+                                    <span><i class="bi bi-heart-fill heart"></i> <?= (int) $post['likes_count']; ?></span>
                                     <span><i class="bi bi-chat"></i> <?= (int) $post['comments_count']; ?></span>
                                 </div>
                             </div>
