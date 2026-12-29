@@ -1,46 +1,98 @@
 # VividSpace
 
-A photography-focused social media platform built with CodeIgniter 3. Share photos, follow creators, and explore moments.
+A photo-sharing social network for photographers: post photos, follow people, and find pictures by hashtag. Built with PHP, CodeIgniter 3 and MySQL.
 
-![CSRF Protection](https://img.shields.io/badge/CSRF-Enabled-blue)
-![XSS Protection](https://img.shields.io/badge/XSS-Protected-blue)
-![PHP](https://img.shields.io/badge/PHP-7.0%2B-blue)
-![CodeIgniter](https://img.shields.io/badge/CodeIgniter-3-orange)
+![PHP 8.2 and 8.4](https://img.shields.io/badge/PHP-8.2%20%7C%208.4-777BB4)
+![CodeIgniter 3](https://img.shields.io/badge/CodeIgniter-3.1.13-EF4223)
+![MySQL](https://img.shields.io/badge/MySQL-MariaDB%2010.4-4479A1)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
----
+![The feed, showing photos from people you follow](screenshots/feed.png)
 
-## Quick Start
+| A post with likes, comments and mentions | A profile |
+|---|---|
+| ![A post page with its photo, hashtags and comments](screenshots/post.png) | ![A profile with bio, follower counts and photos](screenshots/profile.png) |
+| **Admins reviewing a report** | **Login** |
+| ![The report review page, with buttons to keep, delete or suspend](screenshots/reports.png) | ![The login page](screenshots/login.png) |
 
-### Prerequisites
-- XAMPP (Apache + MySQL + PHP 7.0+)
-- MySQL 5.0.7+
-- Modern web browser
-
-### Installation
-
-1. **Clone / copy** the project into `C:/xampp/htdocs/VividSpace/`
-
-2. **Database setup** — open phpMyAdmin at `http://localhost/phpmyadmin`, create database `vivid_space_db`, then run the full schema from the [Database Setup](#database-setup) section below.
-
-3. **Configure base URL** — already set in `application/config/config.php`:
-   ```
-   http://localhost/VividSpace/VividSpace/CodeIgniter_3/
-   ```
-
-4. **Open the app:**
-   ```
-   http://localhost/VividSpace/VividSpace/CodeIgniter_3/
-   ```
+The people and pictures in these screenshots are made up.
 
 ---
 
-## Emails on Your Own Computer
+## What It Does
 
-Without mail settings, emails are not sent. They are saved as text files in `application/cache/emails/`, so open the newest one to find the link.
+- **Photos:** upload, caption, tag, edit and delete. Photos are resized and turned the right way up.
+- **Social:** follow people, like, comment, `@mention`, save posts, and get notified.
+- **Discovery:** a feed of people you follow with infinite scroll, hashtag pages, and live user search.
+- **Accounts:** email confirmation, forgot password, profile editing, and full account deletion.
+- **Safety:** block people, report posts and comments, and an admin page to review reports and suspend accounts.
+
+## Technical Highlights
+
+- **Photo privacy.** JPG and PNG uploads are drawn again before saving, which removes hidden data such as the GPS location. See [`Photo.php`](CodeIgniter_3/application/libraries/Photo.php).
+- **Blocking in one place.** Blocked and suspended people must disappear from the feed, search, comments, counts and notifications. [`Block_model.php`](CodeIgniter_3/application/models/Block_model.php) holds that rule once, and the other queries use it.
+- **Safe one-time links.** Password and confirmation links expire, work once, and only a SHA-256 hash of each is stored. See [`Email_token_model.php`](CodeIgniter_3/application/models/Email_token_model.php).
+- **Rules kept by the database.** Unique keys stop duplicate likes and emails even when two requests arrive together, and changes that touch several tables run in transactions.
+- **55 end-to-end tests, no test framework.** [`tests/run.php`](CodeIgniter_3/tests/run.php) starts a temporary copy of the app with its own private MySQL and mail server, uses it over HTTP like a browser, then removes it all.
+
+### Security
+
+| Risk | How it is handled |
+|---|---|
+| Cross-site scripting (XSS) | Text is stored as typed and escaped when shown |
+| Cross-site request forgery (CSRF) | Every POST, AJAX included, needs a valid token |
+| SQL injection | Query Builder and bound values |
+| Password theft | BCrypt hashes |
+| Password guessing | Login attempts are limited |
+| Session fixation | The session ID changes at login |
+| Harmful uploads | Image types only, 10 MB limit, random file names, and upload folders that only serve images |
+
+### Tech Stack
+
+PHP 8.4, CodeIgniter 3.1.13, MySQL/MariaDB, jQuery 3.6, Bootstrap 4.5, Bootstrap Icons, and PHP GD for images.
 
 ---
 
-## Going Live
+## Run It Yourself
+
+You need [XAMPP](https://www.apachefriends.org/) with PHP 8.2 or newer, with the `gd` and `exif` extensions turned on in `php.ini`.
+
+1. Clone the project into XAMPP's `htdocs` folder:
+
+   ```
+   git clone https://github.com/Munz10/VividSpace.git C:/xampp/htdocs/VividSpace/VividSpace
+   ```
+
+2. Start Apache and MySQL, then open `http://localhost/phpmyadmin` and run:
+
+   ```sql
+   CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+   ```
+
+3. Select that database and import `CodeIgniter_3/db/schema.sql`.
+
+4. Open `http://localhost/VividSpace/VividSpace/CodeIgniter_3/` and sign up.
+
+5. Confirm your email. Emails are not really sent on your own computer: open the newest file in `CodeIgniter_3/application/cache/emails/` to find the link.
+
+If your folder or database login is different, change `base_url` in `application/config/config.php` or the login in `application/config/database.php`.
+
+### Run the Tests
+
+From the `CodeIgniter_3` folder. Apache and MySQL do not need to be running, and your own data is not touched:
+
+```
+C:\xampp\php\php.exe tests/run.php
+```
+
+Add words to run only matching tests, for example `tests/run.php login photos`. They pass on PHP 8.2 and 8.4.
+
+---
+
+## More Details
+
+<details>
+<summary><b>Going live</b></summary>
 
 1. Copy the project without `.git`, `docs`, `tests` and `db`, and point the domain at the `CodeIgniter_3` folder. Import `db/schema.sql` into the live database.
 2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address, database login and the email account that sends password and confirmation links. Do this **only on the live server**: the file switches the site to production.
@@ -52,9 +104,10 @@ Without mail settings, emails are not sent. They are saved as text files in `app
 
 In production visitors never see error details; they are saved in `application/logs/`.
 
----
+</details>
 
-## Reviewing Reports and Suspending Accounts
+<details>
+<summary><b>Admins, reports and suspended accounts</b></summary>
 
 People can report posts and comments. Reports wait on a page that only admins can open, from the flag in the header. To make someone an admin, run this in phpMyAdmin with their username:
 
@@ -64,187 +117,12 @@ UPDATE users SET is_admin = 1 WHERE username = 'their_username';
 
 Admins can also suspend someone, from a report or from the person's profile. That logs them out and hides their profile, posts and comments from everyone, until an admin lifts it at `/suspension`. Nothing is deleted. Admins cannot be suspended.
 
----
+</details>
 
-## Features
+<details>
+<summary><b>Upgrading an older database</b></summary>
 
-### Accounts & Profiles
-- Secure registration — username/email uniqueness checked live via AJAX
-- BCrypt password hashing
-- Login / logout with server-side session management
-- Forgot password: a one-time link by email, valid for 1 hour
-- New accounts confirm their email before they can post or comment
-- Edit profile: display name, bio, profile picture (auto-resized with GD)
-- Follow / unfollow users; self-follow prevented
-- View follower / following counts on any profile
-- Delete account (password confirmation required)
-
-### Posts
-- Upload photos (JPG, PNG, GIF — max 10 MB, auto-resized to 1280 px wide, turned the right way up)
-- Location and other camera data removed from every JPG and PNG
-- Add caption and hashtags
-- Edit or delete your own posts
-- Like / unlike with animated icon states
-- Comment system with `@mention` linking
-- Delete your own comments, or any comment on your own posts
-- Bookmark / save posts to a private collection
-- Individual post detail page
-
-### Discovery
-- Personalized feed — posts from followed users, newest first
-- Infinite scroll on feed and profile grids (Intersection Observer)
-- Hashtag pages — all posts with exactly that hashtag, 12 per page
-- Saved Posts page — your bookmarked posts
-- User search — full results page + live header autocomplete (self excluded)
-
-### Safety
-- Block someone from their profile: you no longer see each other, and you stop following each other
-- Their comments also disappear from your posts, for everyone, until you unblock them
-- Post and hashtag pages are public, so a blocked person can still see those while logged out
-- Report a post or comment; the person reported is not told who did it
-- Admins keep or delete what was reported, and can suspend accounts
-
-### Notifications
-- Bell icon in header with unread badge count
-- Notifications for: new follower, like on your post, comment on your post, @mention in a comment
-- Mark all as read on visit
-
-### UI / UX
-- Brand colour: vivid purple (`#7C3AED`)
-- Bootstrap 4.5.2 responsive grid
-- Bootstrap Icons 1.11.3 (loaded via shared CSS — no per-page CDN link needed)
-- Shared header partial with home, create, search, notifications, and profile links
-- Post preview modal (Bootstrap modal + AJAX) — open any post without leaving the page
-- Dark-gradient auth pages with integrated logo card
-- Lazy-loaded post images
-
----
-
-## Security
-
-### CSRF Protection
-All POST requests (including every AJAX call) require a valid CodeIgniter CSRF token. The shared `assets/js/csrf-ajax.js` helper injects the token automatically.
-
-### XSS Prevention
-- User text is stored as typed; `sanitize_input()` only trims it. Views must escape it.
-- `esc()` / `htmlspecialchars()` used on all user-generated output
-- `linkify_mentions()` builds `@mention` links from pre-escaped HTML — no second-pass injection risk
-
-### Password Security
-BCrypt (`PASSWORD_BCRYPT`) — passwords are never stored or logged in plain text.
-
-### SQL Injection
-CodeIgniter Query Builder throughout — no raw SQL with user input.
-
-### File Upload
-Whitelist validation (image types only), 10 MB size cap, random filenames. JPG and PNG photos are drawn again, which removes hidden data such as GPS location. The `.htaccess` files in `uploads/` and `profile_pics/` serve only images, so an uploaded script cannot run.
-
-### Session Security
-Session fixation prevented — session ID regenerated on login.
-
-### Self-follow / Self-search
-Users cannot follow themselves; the logged-in user is excluded from all search results.
-
----
-
-## Project Structure
-
-```
-VividSpace/
-├── README.md
-└── CodeIgniter_3/
-    ├── index.php                          # Application entry point
-    ├── application/
-    │   ├── config/
-    │   │   ├── config.php                 # Base URL, CSRF settings
-    │   │   ├── database.php               # DB credentials
-    │   │   ├── autoload.php               # Auto-loaded helpers/models
-    │   │   └── routes.php                 # URL routing
-    │   ├── core/
-    │   │   └── MY_Controller.php          # Base controller — injects notif count
-    │   ├── controllers/
-    │   │   ├── LandingPage.php            # Public landing page
-    │   │   ├── Login.php                  # Authentication
-    │   │   ├── Signup.php                 # Registration + live validation
-    │   │   ├── Password.php               # Forgot password
-    │   │   ├── Verify.php                 # Email confirmation
-    │   │   ├── Profile.php                # Own profile, feed, AJAX endpoints
-    │   │   ├── Post.php                   # Post CRUD, like, comment, bookmark
-    │   │   ├── Follow.php                 # Follow / unfollow
-    │   │   ├── Block.php                  # Block / unblock
-    │   │   ├── Report.php                 # Report posts and comments; admin review page
-    │   │   ├── Suspension.php             # Suspend accounts (admins)
-    │   │   ├── Search.php                 # Full search + live autocomplete
-    │   │   ├── Notifications.php          # Notification list + mark-read
-    │   │   ├── Test_csrf.php              # Dev: CSRF testing tool
-    │   │   └── Test_xss.php               # Dev: XSS testing tool
-    │   ├── models/
-    │   │   ├── User_model.php             # Users, follows, search
-    │   │   ├── Post_model.php             # Posts, likes, comments, hashtags
-    │   │   ├── Bookmark_model.php         # Bookmarks (toggle, list)
-    │   │   ├── Block_model.php            # Blocks; hides blocked and suspended people from other queries
-    │   │   ├── Report_model.php           # Reports
-    │   │   └── Notification_model.php     # Notifications (create, list, mark-read)
-    │   ├── views/
-    │   │   ├── partials/
-    │   │   │   ├── header.php             # Shared page header
-    │   │   │   ├── post_card.php          # Full interactive post card
-    │   │   │   ├── feed_cards.php         # Minimal card for feed AJAX append
-    │   │   │   ├── comment.php            # One comment, with its delete button
-    │   │   │   ├── profile_cards.php      # Minimal card for profile AJAX append
-    │   │   │   └── post_scripts.php       # Loads the scripts for pages with posts
-    │   │   ├── landing_page.php           # Public homepage
-    │   │   ├── login.php                  # Login
-    │   │   ├── signup.php                 # Registration
-    │   │   ├── account/                   # Forgot password and confirm email pages
-    │   │   ├── profile.php                # Own profile + post grid
-    │   │   ├── user_profile.php           # Another user's profile
-    │   │   ├── edit_profile.php           # Edit profile form
-    │   │   ├── delete_account.php         # Account deletion confirmation
-    │   │   ├── feed.php                   # Followed-users feed
-    │   │   ├── create_post.php            # New post form
-    │   │   ├── post_detail.php            # Individual post page
-    │   │   ├── post_edit.php              # Edit post form
-    │   │   ├── search_result.php          # Search results (people + posts)
-    │   │   ├── hashtag_posts.php          # Posts by hashtag
-    │   │   ├── saved_posts.php            # Bookmarked posts
-    │   │   ├── notifications.php          # Notification list
-    │   │   ├── reset_password.php         # Password reset
-    │   │   ├── test_csrf.php              # Dev: CSRF test UI
-    │   │   └── test_xss.php               # Dev: XSS test UI
-    │   └── helpers/
-    │       └── xss_helper.php             # esc(), sanitize_input(), linkify_mentions()
-    ├── assets/
-    │   ├── css/
-    │   │   └── app.css                    # Shared styles + Bootstrap Icons import
-    │   └── js/
-    │       ├── csrf-ajax.js               # csrfPost() AJAX helper
-    │       ├── post-actions.js            # Like, bookmark, comment, post pop-up
-    │       └── photo-picker.js            # Photo preview and size check
-    ├── Images/
-    │   ├── vividSpace_Logo.png            # Icon only — used in app header
-    │   ├── vividSpace_Intro.png           # Logo + name — used on login/signup
-    │   ├── default_profile_pic.png        # Fallback avatar
-    │   └── user_icon.jpg                  # Fallback header profile icon
-    ├── uploads/                           # User post images
-    ├── profile_pics/                      # User profile pictures
-    ├── docs/                              # Developer documentation
-    └── system/                            # CodeIgniter core (do not modify)
-```
-
----
-
-## Database Setup
-
-1. Create the database:
-
-   ```sql
-   CREATE DATABASE vivid_space_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-   ```
-
-2. Select it in phpMyAdmin and import `CodeIgniter_3/db/schema.sql`, which creates all twelve tables.
-
-**Upgrading an older database?** Back it up, then import these files from `CodeIgniter_3/db/` in order:
+Back it up, then import these files from `CodeIgniter_3/db/` in order:
 
 1. `utf8mb4.sql` stores emojis correctly.
 2. `tags_and_unique_rules.sql` moves hashtags into their own tables and blocks duplicate likes and emails.
@@ -253,21 +131,10 @@ VividSpace/
 5. `blocks_and_reports.sql` adds blocking and reports.
 6. `suspended_accounts.sql` lets admins suspend accounts.
 
----
+</details>
 
-## Automated Tests
-
-Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need to be running:
-
-```
-C:\xampp\php\php.exe tests/run.php
-```
-
-The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, blocking, reports, suspended accounts, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add one or more words to run only matching tests, for example `tests/run.php login photos`. They pass on PHP 8.2 and 8.4.
-
----
-
-## URL Reference
+<details>
+<summary><b>Page addresses</b></summary>
 
 | Page | URL |
 |------|-----|
@@ -293,27 +160,10 @@ The tests cover login, signup, password reset, email verification, photos, posts
 | CSRF test (dev) | `/test_csrf` |
 | XSS test (dev) | `/test_xss` |
 
----
+</details>
 
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Backend framework | CodeIgniter 3 |
-| Language | PHP 7.0+ |
-| Database | MySQL (MySQLi driver) |
-| Auth | BCrypt (`PASSWORD_BCRYPT`) |
-| Sessions | Server-side (CI session library) |
-| Image processing | PHP GD (resize on upload) |
-| CSS framework | Bootstrap 4.5.2 |
-| Icons | Bootstrap Icons 1.11.3 |
-| JavaScript | jQuery 3.6.0 |
-| AJAX security | Custom `csrfPost()` helper |
-| Infinite scroll | Intersection Observer API |
-
----
-
-## Developer Notes
+<details>
+<summary><b>Notes for developers</b></summary>
 
 ### Adding a new AJAX endpoint
 1. Create the controller method and return `$this->output->set_content_type('application/json')->set_output(json_encode($data))`.
@@ -343,14 +193,13 @@ csrfPost(
 ### Notification count in all views
 `MY_Controller` loads `Notification_model` and injects `$notif_unread_count` into every view via `$this->load->vars()`. Any view that includes `partials/header.php` gets the live badge automatically.
 
----
-
 ### Blocking in new queries
 `Block_model` knows who is looking. A new query that lists people or their posts needs `$this->Block_model->hide('users.id')` (or the column that holds the person's id), otherwise blocked and suspended people show up in it.
 
----
+</details>
 
-## Troubleshooting
+<details>
+<summary><b>Troubleshooting</b></summary>
 
 **CSRF error ("The action you have requested is not allowed")**
 Include `assets/js/csrf-ajax.js` and use `csrfPost()` for all AJAX calls. Plain `$.post()` will be rejected.
@@ -372,38 +221,12 @@ Ensure these directories exist and Apache has write permission:
 **Bootstrap Icons not rendering**
 `app.css` imports the CDN at the top. Every page that loads `app.css` gets the icons — no separate `<link>` tag needed.
 
----
+</details>
 
-## Security Checklist
-
-| Feature | Status |
-|---------|--------|
-| CSRF — all POST/AJAX | Enabled |
-| XSS — input sanitize + output escape | Active |
-| SQL injection — Query Builder | Protected |
-| Password — BCrypt | Hashed |
-| Session fixation — ID regenerated on login | Fixed |
-| File upload — type + size validation | Active |
-| Self-follow prevention | Enforced |
-| Self-search exclusion | Enforced |
-
----
-
-## Documentation
-
-Full guides are in `CodeIgniter_3/docs/`:
-
-- [CSRF Implementation Guide](CodeIgniter_3/docs/CSRF_IMPLEMENTATION_GUIDE.md)
-- [CSRF Testing Guide](CodeIgniter_3/docs/CSRF_TESTING_GUIDE.md)
-- [Project Structure](CodeIgniter_3/docs/PROJECT_STRUCTURE.md)
+The full file list and request flows are in [Project Structure](CodeIgniter_3/docs/PROJECT_STRUCTURE.md). There are also guides to the [CSRF protection](CodeIgniter_3/docs/CSRF_IMPLEMENTATION_GUIDE.md) and [how to test it](CodeIgniter_3/docs/CSRF_TESTING_GUIDE.md).
 
 ---
 
 ## License
 
-MIT — free to use and modify for educational and commercial purposes.
-
----
-
-**VividSpace** — The Photographer's Social Network  
-**Version:** 1.2.0 | **Last updated:** June 2026
+[MIT](CodeIgniter_3/license.txt)

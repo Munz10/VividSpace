@@ -5,6 +5,7 @@
 ```
 VividSpace/
 ├── README.md
+├── screenshots/                                   # Pictures used in the README
 └── CodeIgniter_3/
     ├── index.php                                  # CI entry point
     ├── PROJECT_STRUCTURE.md                       # This file
