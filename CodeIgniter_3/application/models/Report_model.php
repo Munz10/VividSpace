@@ -30,7 +30,7 @@ class Report_model extends CI_Model {
     /** Open reports, oldest first, grouped by the post or comment they are about. */
     public function list_open($limit = 200) {
         $rows = $this->db
-            ->select('r.*, reporter.username AS reporter, author.username AS author')
+            ->select('r.*, reporter.username AS reporter, author.username AS author, author.id AS author_id, author.is_admin, author.is_suspended')
             ->select('p.image_path, p.caption, p.hashtags, c.content')
             ->from('reports r')
             ->join('users reporter', 'reporter.id = r.reporter_id')

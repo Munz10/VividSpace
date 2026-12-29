@@ -54,6 +54,16 @@ class Login extends MY_Controller {
         if ($user_info) {
             $this->login_limiter->succeeded($username, $ip);
 
+            // Only said after the right password, so strangers cannot check.
+            if ($user_info->is_suspended) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'This account is suspended.',
+                    'csrf_token' => $this->security->get_csrf_hash()
+                ]);
+                return;
+            }
+
             // Set session
             $this->session->sess_regenerate(TRUE);
             $this->session->set_userdata('logged_in', TRUE);

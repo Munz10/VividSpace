@@ -84,7 +84,7 @@ class User_model extends CI_Model {
 
     /** What MY_Controller needs on every page. Never pass password_hash to a view. */
     public function get_account($user_id) {
-        return $this->db->select('id, username, email, email_verified, is_admin, password_hash')
+        return $this->db->select('id, username, email, email_verified, is_admin, is_suspended, password_hash')
                         ->get_where('users', ['id' => (int) $user_id])
                         ->row();
     }
@@ -101,6 +101,20 @@ class User_model extends CI_Model {
 
     public function mark_email_verified($user_id) {
         $this->db->where('id', (int) $user_id)->update('users', ['email_verified' => 1]);
+    }
+
+    /** False if the account is an admin's. */
+    public function suspend($user_id) {
+        $this->db->where(['id' => (int) $user_id, 'is_admin' => 0])->update('users', ['is_suspended' => 1]);
+        return $this->get_account($user_id)->is_suspended == 1;
+    }
+
+    public function lift_suspension($user_id) {
+        $this->db->where('id', (int) $user_id)->update('users', ['is_suspended' => 0]);
+    }
+
+    public function list_suspended() {
+        return $this->db->select('id, username')->where('is_suspended', 1)->order_by('username')->get('users')->result_array();
     }
 
     public function get_user_by_id($user_id) {

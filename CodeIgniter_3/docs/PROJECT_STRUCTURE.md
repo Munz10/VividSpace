@@ -32,6 +32,7 @@ VividSpace/
     │   │   ├── Follow.php                         # do_follow, do_unfollow
     │   │   ├── Block.php                          # Block, unblock, list of blocked accounts
     │   │   ├── Report.php                         # Report posts and comments; admin review page
+    │   │   ├── Suspension.php                     # Suspend accounts (admins)
     │   │   ├── Search.php                         # Full search, hashtag page, live autocomplete
     │   │   ├── Notifications.php                  # List + mark-read
     │   │   ├── Test_csrf.php                      # Dev: CSRF test tool
@@ -41,7 +42,7 @@ VividSpace/
     │   │   ├── User_model.php                     # Users, follows, search (excludes self)
     │   │   ├── Post_model.php                     # Posts, likes, comments, hashtag queries
     │   │   ├── Bookmark_model.php                 # toggle(), list_for_user()
-    │   │   ├── Block_model.php                    # Blocks; hides blocked people from other queries
+    │   │   ├── Block_model.php                    # Blocks; hides blocked and suspended people from queries
     │   │   ├── Report_model.php                   # Reports
     │   │   └── Notification_model.php             # create(), list_for_user(), mark_read()
     │   │
@@ -52,6 +53,8 @@ VividSpace/
     │   │   │   ├── feed_cards.php                 # Minimal HTML cards — appended by feed IS
     │   │   │   ├── comment.php                    # One comment, with its delete button
     │   │   │   ├── block_form.php                 # Block / unblock button
+    │   │   │   ├── suspend_form.php               # Suspend / lift button for admins
+    │   │   │   ├── messages.php                   # Success or error message from the previous page
     │   │   │   ├── profile_cards.php              # Minimal HTML cards — appended by profile IS
     │   │   │   └── post_scripts.php               # Loads the scripts for pages with posts
     │   │   │
@@ -74,6 +77,8 @@ VividSpace/
     │   │   ├── blocked_profile.php                # Profile of someone you blocked
     │   │   ├── blocked_accounts.php               # Everyone you blocked
     │   │   ├── report.php, reports.php            # Report form; admin review page
+    │   │   ├── suspended_accounts.php             # Everyone who is suspended (admins)
+    │   │   ├── suspended_profile.php              # Profile of a suspended person (admins)
     │   │   ├── reset_password.php                 # Password reset form
     │   │   ├── search_form.php                    # Standalone search form (minimal)
     │   │   ├── test_csrf.php                      # Dev: CSRF test UI
@@ -136,7 +141,7 @@ VividSpace/
 ### Blocking and reports
 | File | Role |
 |------|------|
-| `models/Block_model.php` | hide() leaves blocked people out of a query; call it in any new query that lists people or posts |
+| `models/Block_model.php` | hide() leaves blocked and suspended people out of a query; call it in any new query that lists people or posts |
 | `controllers/Report.php` | Report form for everyone, review page for users with `is_admin` |
 
 ### Posts & interactions
@@ -249,10 +254,10 @@ Intersection Observer fires
 
 | Area | Count |
 |------|-------|
-| Controllers | 14 |
+| Controllers | 15 |
 | Models | 7 |
-| Views (main) | 23 |
-| View partials | 9 |
+| Views (main) | 25 |
+| View partials | 11 |
 | Helpers | 2 |
 | Core extensions | 1 |
 | JS assets | 3 |

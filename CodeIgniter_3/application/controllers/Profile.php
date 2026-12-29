@@ -119,8 +119,12 @@ class Profile extends MY_Controller {
 
     public function view($username, $page = 1) {
         $profile = $this->User_model->get_user_by_username($username);
+        if ($profile && $profile['is_suspended'] && $this->account->is_admin) {
+            $this->load->view('suspended_profile', ['user' => $profile]);
+            return;
+        }
         // Someone you blocked still has a page, so that you can unblock them there.
-        $is_blocked = $profile && $this->Block_model->has_blocked($profile['id']);
+        $is_blocked = $profile && !$profile['is_suspended'] && $this->Block_model->has_blocked($profile['id']);
         if (!$profile || (!$is_blocked && $this->Block_model->is_hidden($profile['id']))) {
             show_404();
             return;
@@ -141,6 +145,7 @@ class Profile extends MY_Controller {
         $data['first_name']      = $profile['first_name'];
         $data['last_name']       = $profile['last_name'];
         $data['bio']             = $profile['bio'];
+        $data['can_suspend']     = $this->account->is_admin && !$profile['is_admin'];
         $data['is_following']    = $this->User_model->is_following($follower_id, $viewed_user_id);
         $data['followers_count'] = $this->User_model->count_followers($viewed_user_id);
         $data['following_count'] = $this->User_model->count_following($viewed_user_id);

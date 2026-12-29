@@ -11,17 +11,14 @@
     <?php $this->load->view('partials/header'); ?>
 
     <h4 class="mt-3">Reports to review</h4>
-    <?php foreach (['success', 'error'] as $kind): ?>
-        <?php if ($this->session->flashdata($kind)): ?>
-            <div class="alert alert-<?= $kind === 'success' ? 'success' : 'danger'; ?>"><?= esc($this->session->flashdata($kind)); ?></div>
-        <?php endif; ?>
-    <?php endforeach; ?>
+    <?php $this->load->view('partials/messages'); ?>
     <?php if (!$items): ?>
         <p class="text-muted">Nothing to review.</p>
     <?php endif; ?>
     <?php foreach ($items as $item): ?>
         <div class="border rounded p-3 mb-3">
-            <p class="mb-2"><strong><?= ucfirst($item['type']); ?> by @<?= esc($item['author']); ?></strong></p>
+            <p class="mb-2"><strong><?= ucfirst($item['type']); ?> by @<?= esc($item['author']); ?></strong>
+                <?php if ($item['is_suspended']): ?><span class="text-muted">(suspended)</span><?php endif; ?></p>
             <?php if ($item['type'] === 'post'): ?>
                 <img src="<?= esc_url(base_url(ltrim($item['image_path'], '/'))); ?>" alt="Reported post" class="img-fluid mb-2" style="max-height:250px;" loading="lazy">
                 <p class="mb-2"><?= esc($item['caption']); ?> <span class="text-muted"><?= esc($item['hashtags']); ?></span></p>
@@ -34,15 +31,19 @@
                         <?php if ($report['details']): ?><br><?= esc($report['details']); ?><?php endif; ?></li>
                 <?php endforeach; ?>
             </ul>
-            <form method="post" action="<?= site_url('report/decide'); ?>">
+            <form method="post" action="<?= site_url('report/decide'); ?>" class="d-inline-block">
                 <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                 <input type="hidden" name="type" value="<?= $item['type']; ?>">
                 <input type="hidden" name="id" value="<?= (int) $item['item_id']; ?>">
                 <button type="submit" name="decision" value="keep" class="btn btn-secondary btn-sm">Keep it</button>
                 <button type="submit" name="decision" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('Delete this <?= $item['type']; ?>? This cannot be undone.');">Delete the <?= $item['type']; ?></button>
             </form>
+            <?php if (!$item['is_admin'] && !$item['is_suspended']): ?>
+                <?php $this->load->view('partials/suspend_form', ['user' => ['id' => $item['author_id']], 'is_suspended' => false, 'label' => 'Suspend @' . $item['author']]); ?>
+            <?php endif; ?>
         </div>
     <?php endforeach; ?>
+    <p><a href="<?= site_url('suspension'); ?>">Suspended accounts</a></p>
 </div>
 </body>
 </html>

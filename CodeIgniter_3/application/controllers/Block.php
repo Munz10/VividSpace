@@ -29,15 +29,4 @@ class Block extends MY_Controller {
         $this->Block_model->unblock($user['id']);
         redirect('block');
     }
-
-    private function _posted_user() {
-        // POST only: CodeIgniter does not check CSRF tokens on GET requests.
-        $user = $this->input->method() === 'post'
-            ? $this->User_model->get_user_by_id((int) $this->input->post('user_id'))
-            : null;
-        if (!$user) {
-            show_404();
-        }
-        return $user;
-    }
 }

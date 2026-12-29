@@ -457,6 +457,96 @@ return [
         check_same(0, count_rows('reports', "reporter_id = $ben->id"), 'reports');
     },
 
+    // ---- Suspended accounts ----
+
+    'suspension: logs the person out and hides them from everyone' => function () {
+        list($bad, $friend, $admin) = [new_user(), new_user(), new_user()];
+        $GLOBALS['db']->query("UPDATE users SET is_admin = 1 WHERE id = $admin->id");
+        $their_browser = log_in($bad);
+        $their_browser->post('profile/save_post', ['caption' => "caption_$bad->name.", 'hashtags' => '#suspendtest', 'post_image' => png()]);
+        $id = (int) value("SELECT id FROM posts WHERE user_id = $bad->id");
+        $friends_post = new_post($friend);
+        $their_browser->post('post/add_comment', ['post_id' => $friends_post->id, 'content' => "comment_$bad->name."]);
+        $browser = log_in($friend);
+        $browser->post('follow/do_follow', ['following_id' => $bad->id]);
+        $browser->post('post/toggle_bookmark', ['post_id' => $id]);
+
+        $seen = function () use ($browser, $bad, $id, $friends_post) {
+            $pages = [
+                'profile'       => ["profile/view/$bad->name", "caption_$bad->name."],
+                'post'          => ["post/detail/$id", "caption_$bad->name."],
+                'feed'          => ['profile/feed', "caption_$bad->name."],
+                'saved'         => ['profile/saved', "caption_$bad->name."],
+                'search posts'  => ["search/result?query=caption_$bad->name.", "post/detail/$id"],
+                'live search'   => ["search/dynamicResult?query=$bad->name", "\"$bad->name\""],
+                'notifications' => ['notifications', "<strong>$bad->name</strong>"],
+                'comment'       => ["post/detail/$friends_post->id", "comment_$bad->name."],
+                'comment count' => ["post/detail/$friends_post->id", "id=\"comment-count-$friends_post->id\">1<"],
+            ];
+            $found = array_keys(array_filter($pages, function ($page) use ($browser) {
+                return strpos($browser->get($page[0])->body, $page[1]) !== false;
+            }));
+            foreach (["post/detail/$id", 'search/hashtag/suspendtest'] as $path) { // logged out
+                if (strpos(browser()->get($path)->body, "caption_$bad->name.") !== false) {
+                    $found[] = "visitor: $path";
+                }
+            }
+            return $found;
+        };
+        $everywhere = $seen();
+        check_same(11, count($everywhere), 'places that show them before');
+
+        $review = log_in($admin);
+        check(strpos($review->get("profile/view/$bad->name")->body, 'suspension/add') !== false, 'the admin should have a suspend button');
+        $review->post('suspension/add', ['user_id' => $bad->id]);
+        check_same([], $seen(), 'places that show them while suspended');
+        check(strpos($their_browser->get('profile/feed')->location, 'login') !== false, 'they should be logged out');
+        $login = browser()->post('login/process', ['username' => $bad->name, 'password' => PASSWORD])->json();
+        check_same(['error', 'This account is suspended.'], [$login['status'], $login['message']], 'login');
+        $login = browser()->post('login/process', ['username' => $bad->name, 'password' => 'wrong'])->json();
+        check_same('Invalid username or password', $login['message'], 'login with a wrong password');
+        check_same('error', $browser->post('follow/do_follow', ['following_id' => $bad->id])->json()['status'], 'following them');
+
+        check(strpos($review->get('suspension')->body, "@$bad->name") !== false, 'the admin should see them in the list');
+        check(strpos($review->get("profile/view/$bad->name")->body, 'Lift suspension') !== false, 'the admin should be able to lift it');
+        $review->post('suspension/remove', ['user_id' => $bad->id]);
+        check_same($everywhere, $seen(), 'places that show them afterwards');
+        log_in($bad);
+    },
+
+    'suspension: only admins can do it, and not to an admin' => function () {
+        list($user, $other, $admin, $second) = [new_user(), new_user(), new_user(), new_user()];
+        $GLOBALS['db']->query("UPDATE users SET is_admin = 1 WHERE id IN ($admin->id, $second->id)");
+        $browser = log_in($user);
+        check_same(404, $browser->get('suspension')->status, 'list');
+        check_same(404, $browser->post('suspension/add', ['user_id' => $other->id])->status, 'suspending');
+        check(strpos($browser->get("profile/view/$other->name")->body, 'suspension/') === false, 'no suspend button');
+        check(strpos(browser()->post('suspension/add', ['user_id' => $other->id])->location, 'login') !== false, 'visitors should be asked to log in');
+
+        $browser = log_in($admin);
+        check_same(404, $browser->get("suspension/add?user_id=$other->id")->status, 'opening the address');
+        check_same(403, $browser->postWithoutToken('suspension/add', ['user_id' => $other->id])->status, 'without a CSRF token');
+        foreach ([$admin, $second] as $target) {
+            $browser->post('suspension/add', ['user_id' => $target->id]);
+        }
+        check(strpos($browser->get('suspension')->body, 'Admins cannot be suspended') !== false, 'the admin should be told');
+        check_same(0, count_rows('users', "is_suspended = 1 AND id IN ($other->id, $admin->id, $second->id)"), 'suspended accounts');
+    },
+
+    'suspension: works from a report, which stays open' => function () {
+        list($bad, $reporter, $admin) = [new_user(), new_user(), new_user()];
+        $GLOBALS['db']->query("UPDATE users SET is_admin = 1 WHERE id = $admin->id");
+        $post = new_post($bad, 'reported_photo');
+        log_in($reporter)->post("report/post/$post->id", ['reason' => 'spam']);
+        $browser = log_in($admin);
+        check(strpos($browser->get('report')->body, 'suspension/add') !== false, 'the report should have a suspend button');
+        $browser->post('suspension/add', ['user_id' => $bad->id]);
+        $page = $browser->get('report')->body;
+        check(strpos($page, 'reported_photo') && strpos($page, '(suspended)'), 'the report should still be there');
+        $browser->post('report/decide', ['type' => 'post', 'id' => $post->id, 'decision' => 'delete']);
+        check_same(0, count_rows('posts', "id = $post->id"), 'posts');
+    },
+
     // ---- Hashtags ----
 
     'hashtags: only exact matches are found' => function () {

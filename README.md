@@ -54,13 +54,15 @@ In production visitors never see error details; they are saved in `application/l
 
 ---
 
-## Reviewing Reports
+## Reviewing Reports and Suspending Accounts
 
 People can report posts and comments. Reports wait on a page that only admins can open, from the flag in the header. To make someone an admin, run this in phpMyAdmin with their username:
 
 ```sql
 UPDATE users SET is_admin = 1 WHERE username = 'their_username';
 ```
+
+Admins can also suspend someone, from a report or from the person's profile. That logs them out and hides their profile, posts and comments from everyone, until an admin lifts it at `/suspension`. Nothing is deleted. Admins cannot be suspended.
 
 ---
 
@@ -100,7 +102,7 @@ UPDATE users SET is_admin = 1 WHERE username = 'their_username';
 - Their comments also disappear from your posts, for everyone, until you unblock them
 - Post and hashtag pages are public, so a blocked person can still see those while logged out
 - Report a post or comment; the person reported is not told who did it
-- Admins keep or delete what was reported
+- Admins keep or delete what was reported, and can suspend accounts
 
 ### Notifications
 - Bell icon in header with unread badge count
@@ -171,6 +173,7 @@ VividSpace/
     │   │   ├── Follow.php                 # Follow / unfollow
     │   │   ├── Block.php                  # Block / unblock
     │   │   ├── Report.php                 # Report posts and comments; admin review page
+    │   │   ├── Suspension.php             # Suspend accounts (admins)
     │   │   ├── Search.php                 # Full search + live autocomplete
     │   │   ├── Notifications.php          # Notification list + mark-read
     │   │   ├── Test_csrf.php              # Dev: CSRF testing tool
@@ -179,7 +182,7 @@ VividSpace/
     │   │   ├── User_model.php             # Users, follows, search
     │   │   ├── Post_model.php             # Posts, likes, comments, hashtags
     │   │   ├── Bookmark_model.php         # Bookmarks (toggle, list)
-    │   │   ├── Block_model.php            # Blocks; hides blocked people from other queries
+    │   │   ├── Block_model.php            # Blocks; hides blocked and suspended people from other queries
     │   │   ├── Report_model.php           # Reports
     │   │   └── Notification_model.php     # Notifications (create, list, mark-read)
     │   ├── views/
@@ -248,6 +251,7 @@ VividSpace/
 3. `mention_notifications.sql` allows notifications about @mentions.
 4. `email_verification.sql` adds email verification and password reset links. Existing accounts count as verified.
 5. `blocks_and_reports.sql` adds blocking and reports.
+6. `suspended_accounts.sql` lets admins suspend accounts.
 
 ---
 
@@ -259,7 +263,7 @@ Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need t
 C:\xampp\php\php.exe tests/run.php
 ```
 
-The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, blocking, reports, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
+The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, blocking, reports, suspended accounts, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
 
 ---
 
@@ -285,6 +289,7 @@ The tests cover login, signup, password reset, email verification, photos, posts
 | Notifications | `/notifications` |
 | Blocked accounts | `/block` |
 | Review reports (admins) | `/report` |
+| Suspended accounts (admins) | `/suspension` |
 | CSRF test (dev) | `/test_csrf` |
 | XSS test (dev) | `/test_xss` |
 
@@ -341,7 +346,7 @@ csrfPost(
 ---
 
 ### Blocking in new queries
-`Block_model` knows who is looking. A new query that lists people or their posts needs `$this->Block_model->hide('users.id')` (or the column that holds the person's id), otherwise blocked people show up in it.
+`Block_model` knows who is looking. A new query that lists people or their posts needs `$this->Block_model->hide('users.id')` (or the column that holds the person's id), otherwise blocked and suspended people show up in it.
 
 ---
 

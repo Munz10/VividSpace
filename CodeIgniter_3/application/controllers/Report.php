@@ -94,10 +94,4 @@ class Report extends MY_Controller {
         $comment = $this->Post_model->get_comment($id);
         return $comment && $this->Post_model->delete_comment($id, $comment['user_id']);
     }
-
-    private function _require_admin() {
-        if (!$this->account->is_admin) {
-            show_404();
-        }
-    }
 }

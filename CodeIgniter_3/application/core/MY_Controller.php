@@ -25,8 +25,8 @@ class MY_Controller extends CI_Controller {
             return;
         }
         $account = $this->User_model->get_account($this->session->userdata('user_id'));
-        // A deleted account, or a password changed since this login, ends the session.
-        if (!$account || !hash_equals(User_model::password_mark($account->password_hash), (string) $this->session->userdata('password_mark'))) {
+        // A deleted or suspended account, or a password changed since this login, ends the session.
+        if (!$account || $account->is_suspended || !hash_equals(User_model::password_mark($account->password_hash), (string) $this->session->userdata('password_mark'))) {
             $this->session->unset_userdata(['logged_in', 'user_id', 'username', 'password_mark']);
             return;
         }
@@ -41,6 +41,29 @@ class MY_Controller extends CI_Controller {
         }
         $this->load->model('Notification_model');
         return $this->Notification_model->unread_count($this->account->id);
+    }
+
+    protected function _require_admin()
+    {
+        if (!$this->account) {
+            redirect('login');
+        }
+        if (!$this->account->is_admin) {
+            show_404();
+        }
+    }
+
+    /** The user named by a posted user_id. */
+    protected function _posted_user()
+    {
+        // POST only: CodeIgniter does not check CSRF tokens on GET requests.
+        $user = $this->input->method() === 'post'
+            ? $this->User_model->get_user_by_id((int) $this->input->post('user_id'))
+            : null;
+        if (!$user) {
+            show_404();
+        }
+        return $user;
     }
 
     /** Null for everyone except admins. */
