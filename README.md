@@ -46,7 +46,7 @@ Without mail settings, emails are not sent. They are saved as text files in `app
 2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address, database login and the email account that sends password and confirmation links. Do this **only on the live server**: the file switches the site to production.
 3. Use a database user that can only reach this database, not `root`.
 4. Turn on HTTPS and "force HTTPS" at your host. With an `https://` address, login only works over HTTPS.
-5. Turn on the PHP extensions `gd` and `exif`, and set `upload_max_filesize` to at least `10M` and `post_max_size` to at least `12M`.
+5. Choose PHP 8.4. PHP 8.2 gets no security fixes after 31 December 2026. Turn on the PHP extensions `gd` and `exif`, and set `upload_max_filesize` to at least `10M` and `post_max_size` to at least `12M`.
 6. Let the web server write to `uploads/`, `profile_pics/`, `application/cache/` and `application/logs/`.
 7. Check that `/docs/`, `/uploads/.htaccess` and `/application/` are refused. The `.htaccess` files need Apache with `AllowOverride All`; on nginx, write the same rules in its own config.
 
@@ -263,7 +263,7 @@ Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need t
 C:\xampp\php\php.exe tests/run.php
 ```
 
-The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, blocking, reports, suspended accounts, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
+The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, blocking, reports, suspended accounts, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add one or more words to run only matching tests, for example `tests/run.php login photos`. They pass on PHP 8.2 and 8.4.
 
 ---
 

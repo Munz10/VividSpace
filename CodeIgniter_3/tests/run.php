@@ -1,6 +1,6 @@
 <?php
 /**
- * Runs the automated tests:  C:\xampp\php\php.exe tests/run.php [filter]
+ * Runs the automated tests:  C:\xampp\php\php.exe tests/run.php [filter ...]
  *
  * Works on a temporary copy of the app with its own private MySQL server, so
  * your real data, uploads and MySQL are never touched. Everything is removed
@@ -165,7 +165,7 @@ function browser() {
 }
 
 /** Load a page from the live copy as if over HTTPS. Returns [status, headers, body]. */
-function live_page($path, array $post = null) {
+function live_page($path, $post = null) {
     $context = stream_context_create(['http' => [
         'method' => $post ? 'POST' : 'GET',
         'header' => "X-Forwarded-Proto: https\r\nContent-Type: application/x-www-form-urlencoded\r\nCookie: csrf_cookie_name=" . str_repeat('a', 32),
@@ -269,11 +269,14 @@ function add_camera_data($jpeg, $orientation) {
 // ---- Run ------------------------------------------------------------------
 
 $tests  = require __DIR__ . '/cases.php';
-$filter = isset($argv[1]) ? $argv[1] : '';
+$filters = array_slice($argv, 1);
 $passed = $failed = 0;
 
 foreach ($tests as $name => $test) {
-    if ($filter !== '' && stripos($name, $filter) === false) {
+    $matches = array_filter($filters, function ($filter) use ($name) {
+        return stripos($name, $filter) !== false;
+    });
+    if ($filters && !$matches) {
         continue;
     }
     // Every test comes from the same address, so start each with a clean login limit.

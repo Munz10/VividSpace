@@ -124,6 +124,7 @@ VividSpace/
 |------|------|
 | `controllers/Login.php` | Validate credentials, regenerate session ID |
 | `controllers/Password.php`, `controllers/Verify.php` | Links by email: new password, confirm address |
+| `libraries/Session/MY_Session.php` | CodeIgniter's sessions, adjusted for PHP 8.4 |
 | `libraries/Photo.php` | Removes location data, turns photos upright, resizes them |
 | `libraries/Mailer.php` | Sends those emails, or saves them to files on your own computer |
 | `controllers/Signup.php` | Create user, live AJAX username/email checks |
