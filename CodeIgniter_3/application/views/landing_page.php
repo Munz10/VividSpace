@@ -61,6 +61,11 @@
         h1 {
             color: #333;
         }
+        @media (max-width: 575.98px) {
+            header { flex-wrap: wrap; }
+            .img-wrapper { column-count: 2; column-gap: 12px; }
+            .img-wrapper img { margin-bottom: 12px; }
+        }
     </style>
 </head>
 <body>

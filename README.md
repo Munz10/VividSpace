@@ -24,6 +24,7 @@ The people and pictures in these screenshots are made up.
 - **Photos:** upload, caption, tag, edit and delete. Photos are resized and turned the right way up.
 - **Social:** follow people, like, comment, `@mention`, save posts, and get notified.
 - **Discovery:** a feed of people you follow with infinite scroll, hashtag pages, and live user search.
+- **Phones:** every page fits small screens.
 - **Accounts:** email confirmation, forgot password, profile editing, and full account deletion.
 - **Safety:** block people, report posts and comments, and an admin page to review reports and suspend accounts.
 
@@ -33,7 +34,7 @@ The people and pictures in these screenshots are made up.
 - **Blocking in one place.** Blocked and suspended people must disappear from the feed, search, comments, counts and notifications. [`Block_model.php`](CodeIgniter_3/application/models/Block_model.php) holds that rule once, and the other queries use it.
 - **Safe one-time links.** Password and confirmation links expire, work once, and only a SHA-256 hash of each is stored. See [`Email_token_model.php`](CodeIgniter_3/application/models/Email_token_model.php).
 - **Rules kept by the database.** Unique keys stop duplicate likes and emails even when two requests arrive together, and changes that touch several tables run in transactions.
-- **55 end-to-end tests, no test framework.** [`tests/run.php`](CodeIgniter_3/tests/run.php) starts a temporary copy of the app with its own private MySQL and mail server, uses it over HTTP like a browser, then removes it all.
+- **56 end-to-end tests, no test framework.** [`tests/run.php`](CodeIgniter_3/tests/run.php) starts a temporary copy of the app with its own private MySQL and mail server, uses it over HTTP like a browser, then removes it all.
 
 ### Security
 

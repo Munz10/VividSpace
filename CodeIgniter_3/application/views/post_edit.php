@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Post - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
@@ -21,6 +22,9 @@
             object-fit: cover;
             border-radius: 0.5rem;
             margin-bottom: 1.5rem;
+        }
+        @media (max-width: 575.98px) {
+            .form-container { padding: 1rem; }
         }
     </style>
 </head>

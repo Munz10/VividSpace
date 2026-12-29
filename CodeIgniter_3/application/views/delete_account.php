@@ -2,12 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Delete Account - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
     <style>
         .container { max-width: 480px; padding-top: 3rem; }
         .danger-box { border: 2px solid #dc3545; border-radius: 8px; padding: 2rem; background: #fff5f5; }
+        @media (max-width: 575.98px) {
+            .danger-box { padding: 1rem; }
+        }
     </style>
 </head>
 <body>

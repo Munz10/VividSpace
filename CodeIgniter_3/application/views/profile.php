@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($profile['username']); ?>'s Profile - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
@@ -30,6 +31,11 @@
         .comment-item { padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.88rem; }
         .interaction-bar { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
         .hashtag-link { color: #3897f0; margin-right: 4px; }
+        @media (max-width: 575.98px) {
+            .profile-section { flex-direction: column; padding-left: 0; }
+            .profile-info { margin-right: 0; }
+            hr { margin: 1rem 0; }
+        }
     </style>
 </head>
 <body>

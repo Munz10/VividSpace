@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reset Password - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
@@ -19,6 +20,9 @@
         .resetbtn {
             background-color: #003789;
             color: #fff;
+        }
+        @media (max-width: 575.98px) {
+            form { padding: 1rem; }
         }
     </style>
 </head>

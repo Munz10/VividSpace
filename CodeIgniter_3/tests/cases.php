@@ -703,6 +703,21 @@ return [
     // ---- Logged-out visitors ----
     // Browser fails a test when a page shows a PHP warning.
 
+    'public pages: every page fits phone screens' => function () {
+        // Without this tag, phones show a tiny desktop page.
+        $pages = 0;
+        $views = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__) . '/application/views', FilesystemIterator::SKIP_DOTS));
+        foreach ($views as $file) {
+            $html = file_get_contents($file);
+            if ($file->getExtension() !== 'php' || strpos($html, '<head>') === false || strpos($file->getPath(), 'errors') !== false) {
+                continue;
+            }
+            $pages++;
+            check(strpos($html, '<meta name="viewport"') !== false, $file->getFilename() . ' has no viewport tag');
+        }
+        check($pages > 20, "only $pages pages found");
+    },
+
     'public pages: open without errors when logged out' => function () {
         $post = new_post(new_user());
         $browser = browser();

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Create Post - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
@@ -32,6 +33,10 @@
             height: 500px;
             margin-top: 1rem;
             object-fit: contain;
+        }
+        @media (max-width: 575.98px) {
+            .form-container { padding: 1rem; }
+            #image-preview { width: 100%; height: 300px; }
         }
     </style>
 </head>

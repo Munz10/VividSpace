@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($user_profile['username']); ?>'s Profile - VividSpace</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css'); ?>">
@@ -60,6 +61,12 @@
             margin: 2rem;
             border: none;
             border-top: 2px solid #ddd;
+        }
+        @media (max-width: 575.98px) {
+            .profile-header { flex-wrap: wrap; justify-content: center; }
+            .spacer { display: none; }
+            .post img { height: 300px; }
+            hr { margin: 1rem 0; }
         }
     </style>
 </head>

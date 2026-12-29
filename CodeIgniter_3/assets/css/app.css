@@ -239,3 +239,19 @@ h1 {
 }
 .comment-delete:hover,
 .comment-delete:focus { color: #c82333; }
+
+/* Photo in the post pop-up. */
+.post-card-img {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    margin: 0 auto 12px;
+}
+
+/* Phones */
+@media (max-width: 575.98px) {
+    body { overflow-wrap: break-word; }
+    .header-section { flex-wrap: wrap; padding: 0.75rem 0; }
+    .header-search { order: 1; flex: 1 0 100%; max-width: none; }
+    .auth-form-body { padding: 24px 20px; }
+}
