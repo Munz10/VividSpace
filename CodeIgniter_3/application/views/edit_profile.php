@@ -66,7 +66,10 @@
                     <?php endif; ?>
                     <input type="file" name="profile_image" id="profile_image"
                            accept="image/jpeg,image/png,image/gif"
-                           onchange="previewProfile(this);">
+                           data-max-mb="<?= Photo::MAX_MB; ?>"
+                           onchange="showChosenPhoto(this, 'profile-preview', 'photo-error');">
+                    <small class="form-text text-muted">JPG, PNG or GIF, up to <?= Photo::MAX_MB; ?> MB. Location data is removed.</small>
+                    <div id="photo-error" class="text-danger"></div>
                 </div>
                 <div class="button-container">
                     <button type="submit" class="btn updatebtn">Update Profile</button>
@@ -97,17 +100,8 @@
         </div>
     </div>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="<?= base_url('assets/js/photo-picker.js'); ?>"></script>
     <script>
-        function previewProfile(input) {
-            if (input.files && input.files[0]) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('profile-preview').src = e.target.result;
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-
         $(document).ready(function() {
             $('#email').on('keyup', function() {
                 validateEmail($(this).val());

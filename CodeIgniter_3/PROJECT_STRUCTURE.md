@@ -79,7 +79,8 @@ VividSpace/
     │   │   └── app.css                            # Shared styles + Bootstrap Icons CDN import
     │   └── js/
     │       ├── csrf-ajax.js                       # csrfPost() — injects CSRF token into AJAX
-    │       └── post-actions.js                    # Like, bookmark, comment, post pop-up
+    │       ├── post-actions.js                    # Like, bookmark, comment, post pop-up
+    │       └── photo-picker.js                    # Photo preview and size check
     │
     ├── Images/
     │   ├── vividSpace_Logo.png                    # Icon only — app header
@@ -110,6 +111,7 @@ VividSpace/
 |------|------|
 | `controllers/Login.php` | Validate credentials, regenerate session ID |
 | `controllers/Password.php`, `controllers/Verify.php` | Links by email: new password, confirm address |
+| `libraries/Photo.php` | Removes location data, turns photos upright, resizes them |
 | `libraries/Mailer.php` | Sends those emails, or saves them to files on your own computer |
 | `controllers/Signup.php` | Create user, live AJAX username/email checks |
 | `views/login.php` | Auth-card layout with branded dark header |
@@ -239,7 +241,7 @@ Intersection Observer fires
 | View partials | 8 |
 | Helpers | 2 |
 | Core extensions | 1 |
-| JS assets | 2 |
+| JS assets | 3 |
 | CSS assets | 1 |
 | DB tables | 10 |
 

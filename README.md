@@ -46,8 +46,9 @@ Without mail settings, emails are not sent. They are saved as text files in `app
 2. Copy `application/config/production/live.example.php` to `live.php` in the same folder and fill in the address, database login and the email account that sends password and confirmation links. Do this **only on the live server**: the file switches the site to production.
 3. Use a database user that can only reach this database, not `root`.
 4. Turn on HTTPS and "force HTTPS" at your host. With an `https://` address, login only works over HTTPS.
-5. Let the web server write to `uploads/`, `profile_pics/`, `application/cache/` and `application/logs/`.
-6. Check that `/docs/`, `/uploads/.htaccess` and `/application/` are refused. The `.htaccess` files need Apache with `AllowOverride All`; on nginx, write the same rules in its own config.
+5. Turn on the PHP extensions `gd` and `exif`, and set `upload_max_filesize` to at least `10M` and `post_max_size` to at least `12M`.
+6. Let the web server write to `uploads/`, `profile_pics/`, `application/cache/` and `application/logs/`.
+7. Check that `/docs/`, `/uploads/.htaccess` and `/application/` are refused. The `.htaccess` files need Apache with `AllowOverride All`; on nginx, write the same rules in its own config.
 
 In production visitors never see error details; they are saved in `application/logs/`.
 
@@ -67,7 +68,8 @@ In production visitors never see error details; they are saved in `application/l
 - Delete account (password confirmation required)
 
 ### Posts
-- Upload photos (JPG, PNG, GIF — max 2 MB, auto-resized to 1280 px max)
+- Upload photos (JPG, PNG, GIF — max 10 MB, auto-resized to 1280 px wide, turned the right way up)
+- Location and other camera data removed from every JPG and PNG
 - Add caption and hashtags
 - Edit or delete your own posts
 - Like / unlike with animated icon states
@@ -116,7 +118,7 @@ BCrypt (`PASSWORD_BCRYPT`) — passwords are never stored or logged in plain tex
 CodeIgniter Query Builder throughout — no raw SQL with user input.
 
 ### File Upload
-Whitelist validation (image types only), 2 MB size cap, sanitised filenames. The `.htaccess` files in `uploads/` and `profile_pics/` serve only images, so an uploaded script cannot run.
+Whitelist validation (image types only), 10 MB size cap, random filenames. JPG and PNG photos are drawn again, which removes hidden data such as GPS location. The `.htaccess` files in `uploads/` and `profile_pics/` serve only images, so an uploaded script cannot run.
 
 ### Session Security
 Session fixation prevented — session ID regenerated on login.
@@ -193,7 +195,8 @@ VividSpace/
     │   │   └── app.css                    # Shared styles + Bootstrap Icons import
     │   └── js/
     │       ├── csrf-ajax.js               # csrfPost() AJAX helper
-    │       └── post-actions.js            # Like, bookmark, comment, post pop-up
+    │       ├── post-actions.js            # Like, bookmark, comment, post pop-up
+    │       └── photo-picker.js            # Photo preview and size check
     ├── Images/
     │   ├── vividSpace_Logo.png            # Icon only — used in app header
     │   ├── vividSpace_Intro.png           # Logo + name — used on login/signup
@@ -234,7 +237,7 @@ Run this from the `CodeIgniter_3` folder. XAMPP's Apache and MySQL do not need t
 C:\xampp\php\php.exe tests/run.php
 ```
 
-The tests cover login, signup, password reset, email verification, posts, profile edits, hashtags, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
+The tests cover login, signup, password reset, email verification, photos, posts, profile edits, hashtags, account deletion and public pages. They run on a temporary copy of the app with its own private MySQL server, and remove both afterwards, so your own data, uploads and MySQL are not touched. Add a word to run only matching tests, for example `tests/run.php login`.
 
 ---
 

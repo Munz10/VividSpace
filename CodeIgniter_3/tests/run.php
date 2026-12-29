@@ -241,6 +241,31 @@ function png() {
     return new CURLFile($file, 'image/png', 'photo.png');
 }
 
+/** Upload a photo as a new post. Returns the saved file, or null if it was refused. */
+function upload_photo($browser, $bytes, $type) {
+    $file = $GLOBALS['app'] . '/photo_' . bin2hex(random_bytes(4));
+    file_put_contents($file, $bytes);
+    $before = (int) value('SELECT MAX(id) FROM posts');
+    $browser->post('profile/save_post', ['post_image' => new CURLFile($file, "image/$type", "photo.$type")]);
+    $path = value("SELECT image_path FROM posts WHERE id > $before");
+    return $path ? $GLOBALS['app'] . "/$path" : null;
+}
+
+function image_bytes($image, $type) {
+    ob_start();
+    $type === 'jpeg' ? imagejpeg($image, null, 100) : ($type === 'gif' ? imagegif($image) : imagepng($image));
+    return ob_get_clean();
+}
+
+/** Add camera data to a JPEG: how the phone was held, and a GPS position. */
+function add_camera_data($jpeg, $orientation) {
+    $data = "Exif\0\0II*\0" . pack('V', 8)
+        . pack('v', 2) . pack('vvVvv', 0x0112, 3, 1, $orientation, 0) . pack('vvVV', 0x8825, 4, 1, 38) . pack('V', 0)
+        . pack('v', 2) . pack('vvV', 1, 2, 2) . "N\0\0\0" . pack('vvVV', 2, 5, 3, 68) . pack('V', 0)
+        . pack('V6', 51, 1, 30, 1, 0, 1);
+    return substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($data) + 2) . $data . substr($jpeg, 2);
+}
+
 // ---- Run ------------------------------------------------------------------
 
 $tests  = require __DIR__ . '/cases.php';

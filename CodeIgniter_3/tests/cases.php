@@ -464,6 +464,97 @@ return [
         }
     },
 
+    // ---- Photos ----
+
+    'photos: location is removed' => function () {
+        $photo = add_camera_data(image_bytes(imagecreatetruecolor(60, 40), 'jpeg'), 1);
+        $folder = $GLOBALS['app'];
+        file_put_contents("$folder/original.jpg", $photo);
+        check(isset(exif_read_data("$folder/original.jpg")['GPSLatitude']), 'the test photo should have a location');
+        $saved = upload_photo(log_in(new_user()), $photo, 'jpeg');
+        check($saved !== null, 'the photo should be accepted');
+        check(strpos(file_get_contents($saved), 'Exif') === false, 'the saved photo still has camera data');
+    },
+
+    'photos: are turned the right way up' => function () {
+        $browser = log_in(new_user());
+        // Which side of the scene the first stored row and column show, per the EXIF standard.
+        $sides = [1 => ['top', 'left'], ['top', 'right'], ['bottom', 'right'], ['bottom', 'left'],
+            ['left', 'top'], ['right', 'top'], ['right', 'bottom'], ['left', 'bottom']];
+        $colours = [[0xFF0000, 0x00FF00], [0x0000FF, 0xFFFFFF]]; // the scene: [top, bottom], each [left, right]
+        foreach ($sides as $orientation => list($first_row, $first_column)) {
+            $sideways = $orientation >= 5;
+            list($width, $height) = $sideways ? [40, 60] : [60, 40]; // the scene is always 60 x 40
+            $image = imagecreatetruecolor($width, $height);
+            foreach ([0, 1] as $row) {
+                foreach ([0, 1] as $column) {
+                    $down   = $sideways ? $column ^ ($first_column === 'bottom') : $row ^ ($first_row === 'bottom');
+                    $across = $sideways ? $row ^ ($first_row === 'right') : $column ^ ($first_column === 'right');
+                    imagefilledrectangle($image, $column * $width / 2, $row * $height / 2,
+                        ($column + 1) * $width / 2 - 1, ($row + 1) * $height / 2 - 1, $colours[$down][$across]);
+                }
+            }
+            $saved = imagecreatefromjpeg(upload_photo($browser, add_camera_data(image_bytes($image, 'jpeg'), $orientation), 'jpeg'));
+            check_same([60, 40], [imagesx($saved), imagesy($saved)], "size for orientation $orientation");
+            foreach ([[10, 10, 0xFF0000], [50, 10, 0x00FF00], [10, 30, 0x0000FF], [50, 30, 0xFFFFFF]] as list($x, $y, $expected)) {
+                $actual = imagecolorat($saved, $x, $y);
+                foreach ([16, 8, 0] as $shift) {
+                    check(abs(($actual >> $shift & 255) - ($expected >> $shift & 255)) < 40,
+                        sprintf('orientation %d at %d,%d: expected %06X, got %06X', $orientation, $x, $y, $expected, $actual));
+                }
+            }
+        }
+    },
+
+    'photos: up to 10 MB are accepted and made smaller' => function () {
+        $browser = log_in(new_user());
+        $image = imagecreatetruecolor(1500, 2000);
+        for ($i = 0; $i < 3000000; $i++) {
+            imagesetpixel($image, $i % 1500, intdiv($i, 1500), mt_rand(0, 0xFFFFFF));
+        }
+        $photo = image_bytes($image, 'jpeg');
+        check(strlen($photo) > 2.5 * 1048576 && strlen($photo) < 10 * 1048576, 'test photo size: ' . strlen($photo));
+        $saved = upload_photo($browser, $photo, 'jpeg');
+        check($saved !== null, 'the photo should be accepted');
+        check_same([1280, 1707], array_slice(getimagesize($saved), 0, 2), 'saved size');
+
+        $small = image_bytes(imagecreatetruecolor(20, 20), 'jpeg');
+        check_same(null, upload_photo($browser, $small . str_repeat('x', 11 * 1048576), 'jpeg'), 'photo over 10 MB');
+        check(strpos($browser->get('profile/create_post')->body, 'alert-danger') !== false, 'an error should be shown');
+    },
+
+    'photos: broken and enormous pictures are refused' => function () {
+        $browser = log_in(new_user());
+        $files = count(glob($GLOBALS['app'] . '/uploads/*'));
+        $broken = substr(image_bytes(imagecreatetruecolor(60, 40), 'jpeg'), 0, 100);
+        check_same(null, upload_photo($browser, $broken, 'jpeg'), 'broken photo');
+
+        $header = 'IHDR' . pack('NNC5', 30000, 30000, 8, 2, 0, 0, 0);
+        $enormous = "\x89PNG\r\n\x1A\n" . pack('N', 13) . $header . pack('N', crc32($header));
+        check_same(null, upload_photo($browser, $enormous, 'png'), 'photo of 30000 x 30000');
+        check_same($files, count(glob($GLOBALS['app'] . '/uploads/*')), 'files kept');
+    },
+
+    'photos: transparency and moving GIFs are kept' => function () {
+        $browser = log_in(new_user());
+        $image = imagecreatetruecolor(1400, 20);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 255, 0, 0, 127));
+        foreach ([$image, imagescale($image, 30, 20)] as $png) {
+            imagesavealpha($png, true);
+            $saved = imagecreatefrompng(upload_photo($browser, image_bytes($png, 'png'), 'png'));
+            check_same(127, imagecolorsforindex($saved, imagecolorat($saved, 5, 5))['alpha'], 'transparency');
+        }
+
+        $still = imagecreate(20, 20);
+        imagecolorallocate($still, 255, 0, 0);
+        $gif = image_bytes($still, 'gif');
+        $frame = substr($gif, 13 + 3 * (2 << (ord($gif[10]) & 7)), -1);
+        $moving = substr($gif, 0, -1) . $frame . ';';
+        check_same($moving, file_get_contents(upload_photo($browser, $moving, 'gif')), 'moving GIF');
+    },
+
     // ---- Live site ----
 
     'live site: uses its own address and secure cookies' => function () {

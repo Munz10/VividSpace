@@ -10,7 +10,7 @@ class Profile extends MY_Controller {
         $this->load->helper('url');
         $this->load->model('User_model');
         $this->load->library('session');
-        $this->load->library('upload');
+        $this->load->library(['upload', 'photo']);
         if (!$this->session->userdata('logged_in')) {
             redirect('login');
         }
@@ -95,79 +95,26 @@ class Profile extends MY_Controller {
     }
 
     /**
-     * Validates, randomises, and MIME-sniffs an uploaded image.
+     * Saves an uploaded photo under a random name.
      * Returns ['file_name' => ...] on success or ['error' => ...] on failure.
      */
     private function _handle_image_upload($field, $upload_path) {
-        $config = [
+        $this->upload->initialize([
             'upload_path'   => $upload_path,
             'allowed_types' => 'gif|jpg|jpeg|png',
-            'max_size'      => 2048,
+            'max_size'      => Photo::MAX_MB * 1024,
             'encrypt_name'  => TRUE,
-        ];
-        $this->upload->initialize($config);
-
+        ]);
         if (!$this->upload->do_upload($field)) {
             return ['error' => trim(strip_tags($this->upload->display_errors()))];
         }
 
         $data = $this->upload->data();
-
-        $allowed_mimes = ['image/jpeg', 'image/png', 'image/gif'];
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $actual_mime = $finfo ? finfo_file($finfo, $data['full_path']) : null;
-        if ($finfo) {
-            finfo_close($finfo);
-        }
-
-        if (!in_array($actual_mime, $allowed_mimes, true)) {
+        if (!$this->photo->prepare($data['full_path'])) {
             @unlink($data['full_path']);
-            return ['error' => 'Uploaded file is not a valid image.'];
+            return ['error' => 'This photo cannot be used. It may be damaged or too large.'];
         }
-
-        if (function_exists('imagecreatefromjpeg')) {
-            $this->_resize_image($data['full_path'], $actual_mime, 1280);
-        }
-
         return ['file_name' => $data['file_name']];
-    }
-    
-    private function _resize_image($path, $mime, $max_width) {
-        switch ($mime) {
-            case 'image/jpeg': $src = imagecreatefromjpeg($path); break;
-            case 'image/png':  $src = imagecreatefrompng($path);  break;
-            case 'image/gif':  $src = imagecreatefromgif($path);  break;
-            default: return;
-        }
-        if (!$src) return;
-
-        $orig_w = imagesx($src);
-        $orig_h = imagesy($src);
-
-        if ($orig_w <= $max_width) {
-            imagedestroy($src);
-            return;
-        }
-
-        $new_w = $max_width;
-        $new_h = (int) round($orig_h * ($max_width / $orig_w));
-        $dst   = imagecreatetruecolor($new_w, $new_h);
-
-        if ($mime === 'image/png') {
-            imagealphablending($dst, false);
-            imagesavealpha($dst, true);
-        }
-
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $new_w, $new_h, $orig_w, $orig_h);
-
-        switch ($mime) {
-            case 'image/jpeg': imagejpeg($dst, $path, 85); break;
-            case 'image/png':  imagepng($dst, $path, 6);   break;
-            case 'image/gif':  imagegif($dst, $path);       break;
-        }
-
-        imagedestroy($src);
-        imagedestroy($dst);
     }
 
     public function view($username, $page = 1) {

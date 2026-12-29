@@ -49,8 +49,10 @@
             <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
             <div class="form-group">
                 <label for="postImage" class="custom-file-upload">Choose file</label>
-                <input type="file" id="postImage" name="post_image" accept="image/jpeg,image/png,image/gif" hidden onchange="previewImage(); updateFilename(this.value);">
+                <input type="file" id="postImage" name="post_image" accept="image/jpeg,image/png,image/gif" hidden data-max-mb="<?= Photo::MAX_MB; ?>" onchange="choosePhoto(this);">
                 <span id="file-chosen">No file chosen</span>
+                <small class="form-text text-muted">JPG, PNG or GIF, up to <?= Photo::MAX_MB; ?> MB. Location data is removed.</small>
+                <div id="photo-error" class="text-danger"></div>
             </div>
             <div class="form-group">
                 <img id="image-preview" src="#" alt="Image preview" />
@@ -65,19 +67,12 @@
         </form>
     </div>
 </div>
+<script src="<?= base_url('assets/js/photo-picker.js'); ?>"></script>
 <script>
-    function updateFilename(value) {
-        if (value) {
-            document.getElementById('file-chosen').textContent = value.split('\\').pop();
-        }
-    }
-    function previewImage() {
-        var oFReader = new FileReader();
-        oFReader.readAsDataURL(document.getElementById("postImage").files[0]);
-        oFReader.onload = function (oFREvent) {
-            document.getElementById("image-preview").style.display = "block";
-            document.getElementById("image-preview").src = oFREvent.target.result;
-        };
+    function choosePhoto(input) {
+        var chosen = showChosenPhoto(input, 'image-preview', 'photo-error');
+        document.getElementById('file-chosen').textContent = chosen ? input.files[0].name : 'No file chosen';
+        if (!chosen) document.getElementById('image-preview').style.display = 'none';
     }
 </script>
 </body>
