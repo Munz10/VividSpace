@@ -282,6 +282,181 @@ return [
         check_same(['just now', '5m ago', '3h ago', '2d ago'], $found[1], 'times');
     },
 
+    // ---- Blocking ----
+
+    'blocking: the two people do not see each other anywhere' => function () {
+        list($ann, $ben, $cat) = [new_user(), new_user(), new_user()];
+        $tag = 'blocktest';
+        $posts = [];
+        foreach ([$ann, $ben, $cat] as $user) {
+            log_in($user)->post('profile/save_post', ['caption' => "caption_$user->name.", 'hashtags' => "#$tag", 'post_image' => png()]);
+            $posts[$user->id] = (int) value("SELECT id FROM posts WHERE user_id = $user->id");
+        }
+        foreach ([$ann, $ben] as $user) { // both comment on the third person's post
+            log_in($user)->post('post/add_comment', ['post_id' => $posts[$cat->id], 'content' => "comment_$user->name."]);
+        }
+        foreach ([[$ann, $ben], [$ben, $ann]] as list($one, $other)) {
+            $browser = log_in($one);
+            $browser->post('follow/do_follow', ['following_id' => $other->id]);
+            $browser->post('post/toggle_like', ['post_id' => $posts[$other->id]]);
+            $browser->post('post/toggle_bookmark', ['post_id' => $posts[$other->id]]);
+        }
+
+        // Which of these pages show $other to $viewer?
+        $seen = function ($viewer, $other) use ($posts, $cat, $tag) {
+            $browser = log_in($viewer);
+            $id = $posts[$other->id];
+            $pages = [
+                'post'          => ["post/detail/$id", "caption_$other->name."],
+                'pop-up'        => ["post/modal_content/$id", "caption_$other->name."],
+                'feed'          => ['profile/feed', "caption_$other->name."],
+                'more feed'     => ['profile/feed_more', "caption_$other->name."],
+                'saved'         => ['profile/saved', "caption_$other->name."],
+                'hashtag'       => ["search/hashtag/$tag", "caption_$other->name."],
+                'search posts'  => ["search/result?query=caption_$other->name.", "post/detail/$id"],
+                'search people' => ["search/result?query=$other->name", "profile/view/$other->name"],
+                'live search'   => ["search/dynamicResult?query=$other->name", "\"$other->name\""],
+                'notifications' => ['notifications', "<strong>$other->name</strong>"],
+                'comment'       => ["post/detail/{$posts[$cat->id]}", "comment_$other->name."],
+            ];
+            return array_keys(array_filter($pages, function ($page) use ($browser) {
+                return strpos($browser->get($page[0])->body, $page[1]) !== false;
+            }));
+        };
+        $everywhere = ['post', 'pop-up', 'feed', 'more feed', 'saved', 'hashtag', 'search posts', 'search people', 'live search', 'notifications', 'comment'];
+        check_same($everywhere, $seen($ann, $ben), 'before the block');
+
+        log_in($ann)->post('block/add', ['user_id' => $ben->id]);
+        check_same([], $seen($ann, $ben), 'what the blocker sees');
+        check_same([], $seen($ben, $ann), 'what the blocked person sees');
+        check_same(404, log_in($ben)->get("profile/view/$ann->name")->status, "blocker's profile for the blocked person");
+        check(strpos(log_in($ann)->get("profile/view/$ben->name")->body, 'Unblock') !== false, 'the blocker should be able to unblock');
+        check(strpos(log_in($ann)->get('search/hashtag/' . $tag)->body, '2 posts') !== false, 'the hashtag count should leave out hidden posts');
+        check(strpos(log_in($ben)->get('notifications')->body, 'class="badge"') === false, 'the bell should not count hidden notifications');
+
+        $page = log_in($cat)->get("post/detail/{$posts[$cat->id]}")->body;
+        check(strpos($page, "comment_$ann->name.") && strpos($page, "comment_$ben->name."), 'other people should still see both');
+
+        log_in($ann)->post('block/remove', ['user_id' => $ben->id]);
+        check_same(array_values(array_diff($everywhere, ['feed', 'more feed'])), $seen($ann, $ben), 'after unblocking, without the follow');
+    },
+
+    'blocking: the blocked person cannot make contact' => function () {
+        list($ann, $ben, $cat) = [new_user(), new_user(), new_user()];
+        list($post, $other_post) = [new_post($ann), new_post($cat)];
+        log_in($ann)->post('block/add', ['user_id' => $ben->id]);
+
+        $browser = log_in($ben);
+        foreach (['post/toggle_like' => ['post_id' => $post->id], 'post/toggle_bookmark' => ['post_id' => $post->id],
+                  'post/add_comment' => ['post_id' => $post->id, 'content' => 'hi'], 'follow/do_follow' => ['following_id' => $ann->id]] as $path => $fields) {
+            check_same('error', $browser->post($path, $fields)->json()['status'], $path);
+        }
+        $browser->post('post/add_comment', ['post_id' => $other_post->id, 'content' => "@$ann->name"]);
+        check_same(0, count_rows('notifications', "user_id = $ann->id"), 'notifications for the blocker');
+        check_same(404, $browser->get("report/post/$post->id")->status, 'report page');
+        // Only the blocker can undo it.
+        $browser->post('block/remove', ['user_id' => $ann->id]);
+        check_same(1, count_rows('user_blocks', "blocker_id = $ann->id"), 'blocks');
+    },
+
+    "blocking: their comments leave the blocker's posts, for everyone" => function () {
+        list($ann, $ben) = [new_user(), new_user()];
+        $post = new_post($ann);
+        foreach ([$ann, $ben] as $user) {
+            insert('comments', ['post_id' => $post->id, 'user_id' => $user->id, 'content' => "comment_$user->name."]);
+        }
+        log_in($ann)->post('block/add', ['user_id' => $ben->id]);
+        $page = browser()->get("post/detail/$post->id")->body;
+        check(strpos($page, "comment_$ann->name.") !== false, "the owner's comment should stay");
+        check(strpos($page, "comment_$ben->name.") === false, 'the comment should be hidden');
+        check(strpos($page, "id=\"comment-count-$post->id\">1<") !== false, 'the comment count should match');
+    },
+
+    'blocking: needs a button press, and not yourself' => function () {
+        list($ann, $ben) = [new_user(), new_user()];
+        $browser = log_in($ann);
+        check_same(404, $browser->get("block/add?user_id=$ben->id")->status, 'opening the address');
+        check_same(400, $browser->post('block/add', ['user_id' => $ann->id])->status, 'blocking yourself');
+        check_same(403, $browser->postWithoutToken('block/add', ['user_id' => $ben->id])->status, 'without a CSRF token');
+        check_same(0, count_rows('user_blocks', "blocker_id = $ann->id"), 'blocks');
+    },
+
+    // ---- Reports ----
+
+    'reports: an admin can keep or delete what was reported' => function () {
+        list($owner, $reporter, $second, $admin) = [new_user(), new_user(), new_user(), new_user()];
+        $GLOBALS['db']->query("UPDATE users SET is_admin = 1 WHERE id = $admin->id");
+        list($bad, $fine) = [new_post($owner, 'bad_photo'), new_post($owner, 'fine_photo')];
+        $comment = insert('comments', ['post_id' => $fine->id, 'user_id' => $owner->id, 'content' => 'bad_comment']);
+
+        $browser = log_in($reporter);
+        check(strpos($browser->get("post/detail/$bad->id")->body, "report/post/$bad->id") !== false, 'the post should have a report link');
+        check(strpos($browser->post("report/post/$bad->id", ['reason' => 'spam', 'details' => '<b>look</b>'])->body, 'Thank you') !== false, 'report');
+        $browser->post("report/post/$bad->id", ['reason' => 'abuse']);
+        check_same(1, count_rows('reports', "post_id = $bad->id"), 'reports by the same person');
+        log_in($second)->post("report/post/$bad->id", ['reason' => 'nudity']);
+        $browser->post("report/post/$fine->id", ['reason' => 'other']);
+        $browser->post("report/comment/$comment", ['reason' => 'abuse']);
+
+        $review = log_in($admin);
+        $page = $review->get('report')->body;
+        check(strpos($page, 'title="Reports to review"') && strpos($page, '<span class="badge">3<'), 'the header should count three things');
+        foreach (['bad_photo', 'fine_photo', 'bad_comment', '&lt;b&gt;look', 'Nudity'] as $text) {
+            check(strpos($page, $text) !== false, "the review page should show $text");
+        }
+        $review->post('report/decide', ['type' => 'post', 'id' => $fine->id, 'decision' => 'keep']);
+        $review->post('report/decide', ['type' => 'comment', 'id' => $comment, 'decision' => 'delete']);
+        $review->post('report/decide', ['type' => 'post', 'id' => $bad->id, 'decision' => 'delete']);
+        check_same(1, count_rows('posts', "id = $fine->id"), 'kept post');
+        check_same(0, count_rows('comments', "id = $comment"), 'deleted comment');
+        check_same(0, count_rows('posts', "id = $bad->id"), 'deleted post');
+        check(!file_there($bad->image), 'the deleted photo should be gone');
+        check(strpos($review->get('report')->body, 'Nothing to review') !== false, 'nothing should be left');
+    },
+
+    'reports: only admins can review' => function () {
+        list($owner, $reporter) = [new_user(), new_user()];
+        $post = new_post($owner);
+        $browser = log_in($reporter);
+        $browser->post("report/post/$post->id", ['reason' => 'spam']);
+        check_same(404, $browser->get('report')->status, 'review page');
+        check(strpos($browser->get('profile/feed')->body, 'Reports to review') === false, 'the header should not link to it');
+        check_same(404, $browser->post('report/decide', ['type' => 'post', 'id' => $post->id, 'decision' => 'delete'])->status, 'decision');
+        check_same(1, count_rows('posts', "id = $post->id"), 'posts');
+        check(strpos(browser()->get('report')->location, 'login') !== false, 'visitors should be asked to log in');
+    },
+
+    'reports: a reason is needed, and not your own post' => function () {
+        list($owner, $reporter) = [new_user(), new_user()];
+        $post = new_post($owner);
+        foreach ([[], ['reason' => 'made_up'], ['reason[]' => 'spam', 'details[]' => 'x']] as $fields) {
+            check(strpos(log_in($reporter)->post("report/post/$post->id", $fields)->body, 'choose a reason') !== false, 'the form should ask for a reason');
+        }
+        check_same(404, log_in($owner)->post("report/post/$post->id", ['reason' => 'spam'])->status, 'own post');
+        check_same(0, count_rows('reports', "post_id = $post->id"), 'reports');
+    },
+
+    'reports: limited to 20 in 15 minutes' => function () {
+        list($owner, $reporter) = [new_user(), new_user()];
+        $browser = log_in($reporter);
+        for ($i = 1; $i <= 21; $i++) {
+            $browser->post('report/post/' . new_post($owner)->id, ['reason' => 'spam']);
+        }
+        check_same(20, count_rows('reports', "reporter_id = $reporter->id"), 'reports');
+    },
+
+    'account deletion: works with blocks and reports' => function () {
+        list($ann, $ben) = [new_user(), new_user()];
+        $post = new_post($ann);
+        $comment = insert('comments', ['post_id' => $post->id, 'user_id' => $ann->id, 'content' => 'x']);
+        insert('reports', ['reporter_id' => $ben->id, 'post_id' => $post->id, 'reason' => 'spam']);
+        insert('reports', ['reporter_id' => $ben->id, 'comment_id' => $comment, 'reason' => 'spam']);
+        insert('user_blocks', ['blocker_id' => $ben->id, 'blocked_id' => $ann->id]);
+        log_in($ann)->post('profile/delete_account', ['password' => PASSWORD]);
+        check_same(0, count_rows('users', "id = $ann->id"), 'account');
+        check_same(0, count_rows('reports', "reporter_id = $ben->id"), 'reports');
+    },
+
     // ---- Hashtags ----
 
     'hashtags: only exact matches are found' => function () {

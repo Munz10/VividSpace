@@ -42,6 +42,14 @@ $notif_unread_count = isset($notif_unread_count) ? (int) $notif_unread_count : 0
 
     <div class="d-flex align-items-center" style="gap:12px;">
         <?= $actions ?>
+        <?php if (isset($open_report_count)): ?>
+            <a href="<?= site_url('report'); ?>" class="notif-bell" title="Reports to review">
+                <i class="bi bi-flag<?= $open_report_count > 0 ? '-fill' : ''; ?>"></i>
+                <?php if ($open_report_count > 0): ?>
+                    <span class="badge"><?= $open_report_count > 99 ? '99+' : $open_report_count; ?></span>
+                <?php endif; ?>
+            </a>
+        <?php endif; ?>
         <a href="<?= site_url('notifications'); ?>" class="notif-bell" title="Notifications">
             <i class="bi bi-bell<?= $notif_unread_count > 0 ? '-fill' : ''; ?>"></i>
             <?php if ($notif_unread_count > 0): ?>

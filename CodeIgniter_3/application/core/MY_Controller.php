@@ -3,17 +3,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class MY_Controller extends CI_Controller {
 
-    /** The logged-in user (id, username, email, email_verified), or null. */
+    /** The logged-in user (id, username, email, email_verified, is_admin), or null. */
     protected $account = null;
 
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('User_model');
+        $this->load->model(['User_model', 'Block_model']);
         $this->_load_account();
+        $this->Block_model->set_viewer($this->account ? $this->account->id : 0);
         $this->load->vars([
             'notif_unread_count' => $this->_unread_count(),
             'email_unverified'   => $this->account && !$this->account->email_verified,
+            'open_report_count'  => $this->_open_report_count(),
         ]);
     }
 
@@ -39,5 +41,15 @@ class MY_Controller extends CI_Controller {
         }
         $this->load->model('Notification_model');
         return $this->Notification_model->unread_count($this->account->id);
+    }
+
+    /** Null for everyone except admins. */
+    private function _open_report_count()
+    {
+        if (!$this->account || !$this->account->is_admin) {
+            return null;
+        }
+        $this->load->model('Report_model');
+        return $this->Report_model->open_count();
     }
 }

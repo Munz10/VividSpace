@@ -46,6 +46,7 @@
             margin-right: 1rem;
             margin-top: 1rem;
         }
+        .profile-header form { margin-top: 1rem; }
         .follow-btn.follow {
             background-color: #5bc0de;
             color: white;
@@ -74,6 +75,7 @@
                 <?= $is_following ? 'Unfollow' : 'Follow'; ?>
             </button>
             <small id="follow-error" class="text-danger ml-2"></small>
+            <?php $this->load->view('partials/block_form', ['user' => $user_profile, 'is_blocked' => false]); ?>
         </div>
         <?php endif; ?>
         <div class="profile-info">

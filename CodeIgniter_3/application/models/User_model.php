@@ -84,7 +84,7 @@ class User_model extends CI_Model {
 
     /** What MY_Controller needs on every page. Never pass password_hash to a view. */
     public function get_account($user_id) {
-        return $this->db->select('id, username, email, email_verified, password_hash')
+        return $this->db->select('id, username, email, email_verified, is_admin, password_hash')
                         ->get_where('users', ['id' => (int) $user_id])
                         ->row();
     }
@@ -116,6 +116,7 @@ class User_model extends CI_Model {
         if ($exclude_id) {
             $this->db->where('id !=', (int) $exclude_id);
         }
+        $this->Block_model->hide('id');
         $this->db->order_by('username');
         $this->db->limit($limit);
         return $this->db->get('users')->result_array();
@@ -230,6 +231,7 @@ class User_model extends CI_Model {
         $this->db->select('id, username, first_name, last_name, profile_image');
         $this->db->from('users');
         $this->db->where_not_in('id', $exclude_ids);
+        $this->Block_model->hide('id');
         $this->db->order_by('RAND()');
         $this->db->limit($limit);
 

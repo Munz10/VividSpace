@@ -80,6 +80,8 @@
                             <input type="hidden" name="<?= $this->security->get_csrf_token_name(); ?>" value="<?= $this->security->get_csrf_hash(); ?>">
                             <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                         </form>
+                    <?php elseif ($this->session->userdata('logged_in')): ?>
+                        <a href="<?= site_url('report/post/' . $post['id']); ?>" class="icon-btn text-muted" title="Report post" aria-label="Report post"><i class="bi bi-flag"></i></a>
                     <?php endif; ?>
                 </div>
                 <div id="like-error-<?= $post['id']; ?>" class="ajax-error"></div>

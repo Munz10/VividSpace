@@ -41,7 +41,8 @@ class Follow extends MY_Controller {
             return;
         }
 
-        $result = $this->User_model->follow($follower_id, $following_id);
+        $result = !$this->Block_model->is_hidden($following_id)
+            && $this->User_model->follow($follower_id, $following_id);
 
         if ($result) {
             log_message('info', "User {$follower_id} followed user {$following_id}");

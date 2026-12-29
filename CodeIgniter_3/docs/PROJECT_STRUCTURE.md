@@ -30,6 +30,8 @@ VividSpace/
     │   │   ├── Post.php                           # Create, edit, delete, like, comment,
     │   │   │                                      #   bookmark, modal content endpoint
     │   │   ├── Follow.php                         # do_follow, do_unfollow
+    │   │   ├── Block.php                          # Block, unblock, list of blocked accounts
+    │   │   ├── Report.php                         # Report posts and comments; admin review page
     │   │   ├── Search.php                         # Full search, hashtag page, live autocomplete
     │   │   ├── Notifications.php                  # List + mark-read
     │   │   ├── Test_csrf.php                      # Dev: CSRF test tool
@@ -39,6 +41,8 @@ VividSpace/
     │   │   ├── User_model.php                     # Users, follows, search (excludes self)
     │   │   ├── Post_model.php                     # Posts, likes, comments, hashtag queries
     │   │   ├── Bookmark_model.php                 # toggle(), list_for_user()
+    │   │   ├── Block_model.php                    # Blocks; hides blocked people from other queries
+    │   │   ├── Report_model.php                   # Reports
     │   │   └── Notification_model.php             # create(), list_for_user(), mark_read()
     │   │
     │   ├── views/
@@ -47,6 +51,7 @@ VividSpace/
     │   │   │   ├── post_card.php                  # Full interactive post card
     │   │   │   ├── feed_cards.php                 # Minimal HTML cards — appended by feed IS
     │   │   │   ├── comment.php                    # One comment, with its delete button
+    │   │   │   ├── block_form.php                 # Block / unblock button
     │   │   │   ├── profile_cards.php              # Minimal HTML cards — appended by profile IS
     │   │   │   └── post_scripts.php               # Loads the scripts for pages with posts
     │   │   │
@@ -66,6 +71,9 @@ VividSpace/
     │   │   ├── hashtag_posts.php                  # Posts by hashtag + modal
     │   │   ├── saved_posts.php                    # Bookmarked posts + modal
     │   │   ├── notifications.php                  # Notification list
+    │   │   ├── blocked_profile.php                # Profile of someone you blocked
+    │   │   ├── blocked_accounts.php               # Everyone you blocked
+    │   │   ├── report.php, reports.php            # Report form; admin review page
     │   │   ├── reset_password.php                 # Password reset form
     │   │   ├── search_form.php                    # Standalone search form (minimal)
     │   │   ├── test_csrf.php                      # Dev: CSRF test UI
@@ -124,6 +132,12 @@ VividSpace/
 | `controllers/Follow.php` | do_follow / do_unfollow — returns updated counts |
 | `models/User_model.php` | is_following(), follow(), unfollow() |
 | `views/user_profile.php` | Follow/Unfollow button hidden for own profile |
+
+### Blocking and reports
+| File | Role |
+|------|------|
+| `models/Block_model.php` | hide() leaves blocked people out of a query; call it in any new query that lists people or posts |
+| `controllers/Report.php` | Report form for everyone, review page for users with `is_admin` |
 
 ### Posts & interactions
 | File | Role |
@@ -235,15 +249,15 @@ Intersection Observer fires
 
 | Area | Count |
 |------|-------|
-| Controllers | 12 |
-| Models | 5 |
-| Views (main) | 22 |
-| View partials | 8 |
+| Controllers | 14 |
+| Models | 7 |
+| Views (main) | 23 |
+| View partials | 9 |
 | Helpers | 2 |
 | Core extensions | 1 |
 | JS assets | 3 |
 | CSS assets | 1 |
-| DB tables | 10 |
+| DB tables | 12 |
 
 ---
 

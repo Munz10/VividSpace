@@ -45,13 +45,15 @@ class Post extends MY_Controller {
       return;
     }
     
-    $result = $this->Post_model->toggle_like($post_id, $user_id);
+    $post = $this->Post_model->get_post_by_id((int) $post_id);
+    if (!$post) {
+      echo json_encode(['status' => 'error', 'csrf_token' => $this->security->get_csrf_hash()]);
+      return;
+    }
 
+    $result = $this->Post_model->toggle_like($post['id'], $user_id);
     if ($result['is_liked']) {
-      $post = $this->Post_model->get_post_by_id($post_id);
-      if ($post) {
-        $this->Notification_model->create($post['user_id'], $user_id, 'like', $post_id);
-      }
+      $this->Notification_model->create($post['user_id'], $user_id, 'like', $post['id']);
     }
 
     echo json_encode([
@@ -141,6 +143,10 @@ class Post extends MY_Controller {
     $user_id = (int) $this->session->userdata('user_id');
     if (!$post_id || !$user_id) {
       echo json_encode(['status' => 'error', 'message' => 'Invalid request']);
+      return;
+    }
+    if (!$this->Post_model->get_post_by_id($post_id)) {
+      echo json_encode(['status' => 'error', 'csrf_token' => $this->security->get_csrf_hash()]);
       return;
     }
     $is_saved = $this->Bookmark_model->toggle($user_id, $post_id);

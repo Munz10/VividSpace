@@ -89,6 +89,8 @@
                 <?php endif; ?>
             </form>
 
+            <p class="text-center mt-3 mb-0"><a href="<?= site_url('block'); ?>">Blocked accounts</a></p>
+
             <!-- Danger zone -->
             <hr>
             <div class="text-center mt-3">

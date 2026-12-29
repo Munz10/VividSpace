@@ -119,7 +119,9 @@ class Profile extends MY_Controller {
 
     public function view($username, $page = 1) {
         $profile = $this->User_model->get_user_by_username($username);
-        if (!$profile) {
+        // Someone you blocked still has a page, so that you can unblock them there.
+        $is_blocked = $profile && $this->Block_model->has_blocked($profile['id']);
+        if (!$profile || (!$is_blocked && $this->Block_model->is_hidden($profile['id']))) {
             show_404();
             return;
         }
@@ -129,6 +131,11 @@ class Profile extends MY_Controller {
         $offset = ($page - 1) * $per_page;
         $viewed_user_id = (int) $profile['id'];
         $follower_id = (int) $this->session->userdata('user_id');
+
+        if ($is_blocked) {
+            $this->load->view('blocked_profile', ['user' => $profile]);
+            return;
+        }
 
         $data['user_profile']    = $profile;
         $data['first_name']      = $profile['first_name'];

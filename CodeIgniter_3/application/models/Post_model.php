@@ -12,8 +12,8 @@ class Post_model extends CI_Model {
             posts.*,
             users.username,
             (SELECT COUNT(*) FROM likes    WHERE likes.post_id    = posts.id) as likes_count,
-            (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) as comments_count
-        ');
+            ' . $this->Block_model->comments_count_sql() . ' as comments_count
+        ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
         $this->db->where('posts.user_id', $user_id);
@@ -56,12 +56,13 @@ class Post_model extends CI_Model {
         $this->db->select('
             posts.*,
             users.username,
-            (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) as comments_count,
+            ' . $this->Block_model->comments_count_sql() . ' as comments_count,
             (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) as likes_count
-        ');
+        ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
         $this->db->where('posts.id', $post_id);
+        $this->Block_model->hide('posts.user_id');
         $query = $this->db->get();
     
         if ($query->num_rows() === 1) {
@@ -142,7 +143,9 @@ class Post_model extends CI_Model {
         $this->db->select('comments.*, users.username');
         $this->db->from('comments');
         $this->db->join('users', 'users.id = comments.user_id');
-        $this->db->where('post_id', $post_id);
+        $this->db->join('posts', 'posts.id = comments.post_id');
+        $this->db->where('comments.post_id', $post_id);
+        $this->db->where($this->Block_model->visible_comment_sql(), NULL, FALSE);
         $this->db->order_by('comments.id');
         $query = $this->db->get();
         return $query->result_array();
@@ -156,11 +159,12 @@ class Post_model extends CI_Model {
             posts.*,
             users.username as author_username,
             (SELECT COUNT(*) FROM likes WHERE likes.post_id = posts.id) as likes_count,
-            (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) as comments_count
+            ' . $this->Block_model->comments_count_sql() . ' as comments_count
         ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
         $this->db->where_in('posts.user_id', $user_ids);
+        $this->Block_model->hide('posts.user_id');
         $this->db->order_by('posts.created_at', 'DESC');
         $this->db->limit($limit, $offset);
         return $this->db->get()->result_array();
@@ -215,8 +219,10 @@ class Post_model extends CI_Model {
     }
 
     public function count_posts_by_hashtag($tag) {
+        $this->Block_model->hide('posts.user_id');
         return $this->db->from('post_tags')
                         ->join('tags', 'tags.id = post_tags.tag_id')
+                        ->join('posts', 'posts.id = post_tags.post_id')
                         ->where('tags.name', mb_strtolower($tag, 'UTF-8'))
                         ->count_all_results();
     }
@@ -226,7 +232,7 @@ class Post_model extends CI_Model {
             posts.*,
             users.username as author_username,
             (SELECT COUNT(*) FROM likes    WHERE likes.post_id    = posts.id) as likes_count,
-            (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) as comments_count
+            ' . $this->Block_model->comments_count_sql() . ' as comments_count
         ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
@@ -234,6 +240,7 @@ class Post_model extends CI_Model {
         $this->db->join('tags', 'tags.id = post_tags.tag_id');
         $this->db->where('tags.name', mb_strtolower($tag, 'UTF-8'));
         $this->db->order_by('posts.created_at', 'DESC');
+        $this->Block_model->hide('posts.user_id');
         $this->db->order_by('posts.id', 'DESC'); // keeps pages stable when times match
         $this->db->limit($limit, $offset);
         return $this->db->get()->result_array();
@@ -244,7 +251,7 @@ class Post_model extends CI_Model {
             posts.*,
             users.username as author_username,
             (SELECT COUNT(*) FROM likes    WHERE likes.post_id    = posts.id) as likes_count,
-            (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) as comments_count
+            ' . $this->Block_model->comments_count_sql() . ' as comments_count
         ', FALSE);
         $this->db->from('posts');
         $this->db->join('users', 'users.id = posts.user_id');
@@ -252,6 +259,7 @@ class Post_model extends CI_Model {
         $this->db->like('posts.caption', $query);
         $this->db->or_like('posts.hashtags', $query);
         $this->db->group_end();
+        $this->Block_model->hide('posts.user_id');
         $this->db->order_by('posts.created_at', 'DESC');
         $this->db->limit($limit);
         return $this->db->get()->result_array();
@@ -264,10 +272,15 @@ class Post_model extends CI_Model {
     }
 
     public function is_owner($post_id, $user_id) {
+        return $user_id && $this->get_owner_id($post_id) === (int) $user_id;
+    }
+
+    /** 0 if there is no such post. */
+    public function get_owner_id($post_id) {
         $row = $this->db->select('user_id')
                         ->where('id', $post_id)
                         ->get('posts')
                         ->row();
-        return $row && (int) $row->user_id === (int) $user_id;
+        return $row ? (int) $row->user_id : 0;
     }
 }
